@@ -91,6 +91,15 @@ from erp.modules.fiscal.infrastructure import (
 )
 from erp.modules.governance.api import router as import_router
 from erp.modules.governance.application.imports import ImportService
+from erp.modules.hr.api.boundary import HrNoStoreMiddleware
+from erp.modules.hr.api.routes import router as hr_router
+from erp.modules.hr.application.ingestion import HrIngestionService
+from erp.modules.hr.application.permissions import HrAuthorization
+from erp.modules.hr.application.queries import HrQueryService
+from erp.modules.hr.application.service import HrApplicationService
+from erp.modules.hr.infrastructure.queries import PostgresHrReader
+from erp.modules.hr.infrastructure.rep_gateway import RegisteredRepGateway
+from erp.modules.hr.infrastructure.unit_of_work import PostgresHrUnitOfWork
 from erp.modules.inventory.api import router as inventory_router
 from erp.modules.inventory.application import (
     InventoryAdjustmentService,
@@ -275,6 +284,9 @@ def create_app(
     sales_orders: SalesOrderService | None = None,
     sales_order_reservations: SalesOrderReservationService | None = None,
     sales_order_cancellation: SalesOrderCancellationService | None = None,
+    hr_commands: HrApplicationService | None = None,
+    hr_queries: HrQueryService | None = None,
+    hr_ingestion: HrIngestionService | None = None,
 ) -> FastAPI:
     """Build the public HTTP application."""
     resolved_settings = settings or get_settings()
@@ -479,16 +491,12 @@ def create_app(
                 resolved_database,
                 PostgresSalesCockpitCostProvider(resolved_database),
             ),
-            SalesAuthorization(
-                CompanyAccessService(PostgresCorporateDirectory(resolved_database))
-            ),
+            SalesAuthorization(CompanyAccessService(PostgresCorporateDirectory(resolved_database))),
         )
     if resolved_wms_operations_cockpit is None and isinstance(resolved_database, Database):
         resolved_wms_operations_cockpit = WmsCockpitService(
             PostgresWmsCockpitReader(resolved_database),
-            WmsAuthorization(
-                CompanyAccessService(PostgresCorporateDirectory(resolved_database))
-            ),
+            WmsAuthorization(CompanyAccessService(PostgresCorporateDirectory(resolved_database))),
         )
     if resolved_wms_picking_waves is None and isinstance(resolved_database, Database):
         resolved_wms_picking_waves = PickingWaveService(
@@ -767,6 +775,24 @@ def create_app(
                 CompanyAccessService(PostgresCorporateDirectory(resolved_database))
             ),
         )
+    if isinstance(resolved_database, Database):
+        hr_authorization = HrAuthorization(
+            CompanyAccessService(PostgresCorporateDirectory(resolved_database))
+        )
+        if hr_commands is None:
+            hr_commands = HrApplicationService(
+                PostgresHrUnitOfWork(resolved_database), hr_authorization
+            )
+        if hr_queries is None:
+            hr_queries = HrQueryService(PostgresHrReader(resolved_database), hr_authorization)
+        if hr_ingestion is None:
+            hr_ingestion = HrIngestionService(
+                hr_commands,
+                hr_authorization,
+                RegisteredRepGateway.from_json(
+                    resolved_settings.hr_rep_profiles_json.get_secret_value()
+                ),
+            )
     if fiscal_artifact_storage is None and resolved_settings.import_storage_access_key:
         fiscal_artifact_storage = MinioStorage(resolved_settings)
     if resolved_fiscal_documents is not None and fiscal_artifact_storage is not None:
@@ -916,6 +942,11 @@ def create_app(
     application.state.sales_order_reservations = resolved_sales_order_reservations
     application.state.sales_order_cancellation = resolved_sales_order_cancellation
     register_error_handlers(application)
+    application.state.hr_commands = hr_commands
+    application.state.hr_queries = hr_queries
+    application.state.hr_ingestion = hr_ingestion
+    application.include_router(hr_router)
+    application.add_middleware(HrNoStoreMiddleware)
     application.include_router(health_router)
     application.include_router(admin_router)
     application.include_router(product_router)

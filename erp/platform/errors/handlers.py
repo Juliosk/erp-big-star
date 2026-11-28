@@ -38,6 +38,8 @@ def _response(
             correlation_id=_correlation_id(request),
         )
     )
+    if request.url.path == "/api/v1/hr" or request.url.path.startswith("/api/v1/hr/"):
+        headers = {**(headers or {}), "Cache-Control": "no-store"}
     return JSONResponse(
         status_code=status_code,
         content=envelope.model_dump(mode="json"),

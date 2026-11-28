@@ -132,6 +132,14 @@ class Settings(BaseSettings):
         "production.shop_floor.read",
         "production.shop_floor.execute",
         "workflow.definition.manage",
+        "hr.employee.read",
+        "hr.contract.manage",
+        "hr.time_schedule.manage",
+        "hr.time_punch.read",
+        "hr.time_punch.ingest",
+        "hr.time_adjustment.create",
+        "hr.time_period.read",
+        "hr.time_period.close",
     )
 
     @model_validator(mode="after")
@@ -153,6 +161,8 @@ class Settings(BaseSettings):
                     "Development authentication requires an actor and explicit company IDs."
                 )
         return self
+
+    hr_rep_profiles_json: SecretStr = SecretStr("[]")
 
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=5432, ge=1, le=65535)

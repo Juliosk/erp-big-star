@@ -601,6 +601,7 @@ function reset() {
   $("treasury-nav").hidden = true;
   $("conciliation-nav").hidden = true;
   $("cash-flow-nav").hidden = true;
+  $("hr-nav").hidden = true;
   token = "";
   permissions.clear();
   current = null;
@@ -755,6 +756,7 @@ async function connect() {
     "finance.reconciliation.read",
   );
   $("cash-flow-nav").hidden = !permissions.has("finance.cash_flow.read");
+  $("hr-nav").hidden = !permissions.has("hr.employee.read") || !permissions.has("hr.time_period.read");
   if (!company) {
     notice(
       "Nenhuma empresa ativa autorizada. Configure os escopos da identidade.",
