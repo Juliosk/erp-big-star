@@ -3,6 +3,36 @@
 - **Status:** Accepted
 - **Decisão:** Commit 222
 
+## Serviços e atomicidade no Commit 224
+
+`HrApplicationService` controla a unidade de trabalho. Os repositórios
+compartilham a sessão PostgreSQL com Audit e Outbox. O fechamento emite
+`TimePeriodClosed` com competência, vínculo, empresa, versão e hash das
+fontes utilizadas. A operação bloqueia o vínculo durante a verificação das
+fontes, gravação do espelho e dos lançamentos de banco de horas. Falhas
+de Audit ou Outbox revertem todas essas gravações.
+
+Preparador e autores de reapuração compõem a restrição de SoD. Um ator
+independente com `hr.time_period.close` decide o fechamento. As permissões
+continuam avaliadas junto ao escopo corporativo, e a aplicação deriva a
+autoria do contexto autenticado.
+
+O banco de horas exige acordo identificado e vigente na política.
+`TimeBankAgreement` registra a modalidade e o prazo de compensação,
+limitado ao mês corrente, a seis meses no acordo individual escrito ou a
+doze meses no instrumento coletivo. Débitos exigem configuração expressa.
+Jornadas que ultrapassem dez horas de trabalho ou duas horas de saldo
+positivo exigem revisão antes do lançamento pelo fluxo inicial.
+
+O saldo deste slice usa segundos decorridos, conforme a base definida na
+fundação de ponto. A apuração preserva também a duração noturna equivalente
+como fração exata para os contratos de folha. Cada lançamento registra
+data de trabalho, vencimento e referência do acordo, com unicidade por
+empresa, vínculo, competência e dia. O lançamento ocorre no fechamento.
+O schema de suporte consta da Migration 0063.
+
+[CLT, arts. 58, 59 e 73](https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm)
+
 ## Decisão
 
 `timesheet_closure` consolida a apuração de um vínculo em uma competência.

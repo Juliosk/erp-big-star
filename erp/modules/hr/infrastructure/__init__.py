@@ -1,5 +1,11 @@
 """PostgreSQL adapters owned by M20."""
 
+from erp.modules.hr.infrastructure.attendance_models import (
+    AttendanceAssessmentModel,
+    RepBindingModel,
+    RepImportModel,
+    TimeBankEntryModel,
+)
 from erp.modules.hr.infrastructure.models import (
     EmployeeModel,
     MonthlyTimesheetModel,
@@ -14,12 +20,16 @@ from erp.modules.hr.infrastructure.repositories import (
 )
 
 __all__ = [
+    "AttendanceAssessmentModel",
     "EmployeeModel",
     "EmployeeRepository",
     "MonthlyTimesheetModel",
     "MonthlyTimesheetRepository",
     "RawClockPunchModel",
     "RawClockPunchRepository",
+    "RepBindingModel",
+    "RepImportModel",
+    "TimeBankEntryModel",
     "WorkScheduleModel",
     "WorkScheduleRepository",
 ]

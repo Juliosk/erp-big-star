@@ -12,6 +12,7 @@ dependencies = [
     "cryptography==46.0.3",
     "defusedxml==0.7.1",
     "fastapi==0.141.1",
+    "httpx2==2.12.0",
     "minio==7.2.20",
     "openpyxl==3.1.5",
     "pydantic-settings==2.15.0",
@@ -24,7 +25,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage[toml]==7.16.0",
-    "httpx2==2.12.0",
     "mypy==2.3.1",
     "pdfplumber==0.11.7",
     "pip-audit==2.10.1",

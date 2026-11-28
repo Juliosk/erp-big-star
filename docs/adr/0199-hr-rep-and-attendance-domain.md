@@ -3,6 +3,41 @@
 - **Status:** Accepted
 - **Decisão:** Commit 222
 
+## Implementação de ingestão no Commit 224
+
+`AfdParser` recebe os bytes originais ISO-8859-1 com CRLF, cabeçalho,
+registros em ordem crescente de NSR, trailer e registro de assinatura.
+Valida larguras, tipos, datas, identificação da fonte, contagens e CRC dos
+registros 1–5. Para REP-A/P usa CRC-16/KERMIT. Para REP-C a configuração
+do modelo informa KERMIT ou CCITT-FALSE. As marcações tipo 7 verificam
+a cadeia SHA-256, com hash anterior explícito para fragmentos que dele
+dependam. O arquivo original é preservado em `hr.rep_import` com SHA-256.
+A validação criptográfica da assinatura, incluindo P7S destacado, é
+registrada como `NOT_PERFORMED` neste slice.
+
+O cadastro confiável `RepSource` deve vir da configuração da integração.
+O de/para de CPF para vínculo é específico da empresa, sequência REP e
+vigência. Registros de vínculos sobrepostos são rejeitados. A ingestão
+rejeita o lote inteiro quando encontra identidade sem de/para ou NSR
+conflitante. Replays preservam a marcação original e sua autoria.
+
+`ControlIdApiAdapter` usa HTTPS, sessão efêmera, `mode=671` e
+`headerTop=true` em `get_afd.fcgi`. O transporte TLS pertence ao chamador
+e deve confiar no certificado do equipamento. Sessões e senhas ficam
+excluídas dos logs do adaptador. `ControlIdPushAdapter` recebe AFD original
+repassado por um gateway autenticado e valida sua sequência REP. Para
+notificações específicas de firmware, o gateway pode disparar o download
+pela API documentada. A compatibilidade com equipamento real requer
+arquivos e testes do modelo e firmware instalados.
+
+A apuração usa um limite de dia operacional explícito. Por exemplo, um
+turno 22h–6h pode usar 12h como limite para manter entrada e saída na mesma
+data de trabalho. Cada dia coberto pelo vínculo precisa de uma escala,
+inclusive descanso. Ocorrências de marcação incompleta, escala ausente ou
+prorrogação noturna pendente bloqueiam o fechamento. Alterações nos dados
+de origem invalidam a apuração antes do fechamento. Batidas recebidas após
+o fechamento são preservadas e sinalizadas na auditoria da ingestão.
+
 ## Decisão
 
 O subdomínio `time_attendance` recebe batidas imutáveis de REP-C, REP-A ou
@@ -65,5 +100,5 @@ estabelecimento e de testes com arquivos reais.
 - [Portaria MTP nº 671/2021, arts. 74, 75, 81 e 82](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/legislacao/portarias-1/portarias-vigentes-3/PDFPortarian671de8denovembrode2021compilada08.07.2025.pdf)
 - [Portal REP do MTE, leiautes e orientação oficial](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/rep)
 - [Perguntas e respostas do MTE, inclusive sequência de NSR por estabelecimento](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/fiscalizacao-do-trabalho/Perguntas%20e%20Respostas%20REP)
-- [TST, Tema 92 sobre prorrogação em jornada mista](https://www.tst.jus.br/documents/10157/0/IRR092.pdf/ff6271f8-d3bd-8309-0800-150bd906207b)
+- [TST, Tema 92 sobre prorrogação em jornada mista](https://www.tst.jus.br/documents/10157/0/IRR092.pdf/ff6271f8-d3bd-8309-0809-150bd906207b)
 - [Control iD, API do REP iDClass](https://www.controlid.com.br/suporte/api_idclass_latest.html) e [importação de AFD no RHiD](https://www.controlid.com.br/suporte/manual_rhid/rep/comunicacoes/)

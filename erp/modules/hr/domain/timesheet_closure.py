@@ -12,9 +12,13 @@ from erp.modules.hr.domain.time_attendance import DailyAttendance, PunchKey
 class TimesheetClosureError(ValueError):
     """The monthly attendance cannot be closed."""
 
+    code = "TIMESHEET_CLOSURE_BLOCKED"
+
 
 class TimesheetSegregationError(TimesheetClosureError):
     """A preparer or adjustment author cannot close the same timesheet."""
+
+    code = "SOD_VIOLATION"
 
 
 @dataclass(frozen=True, slots=True)

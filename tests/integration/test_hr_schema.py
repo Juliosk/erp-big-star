@@ -53,7 +53,11 @@ def test_migration_0062_is_reversible_and_hr_matches_orm() -> None:
                     def only_hr(
                         obj: Any, name: str | None, kind: str, reflected: bool, compare_to: Any
                     ) -> bool:
-                        return kind != "table" or obj.schema == "hr"
+                        return kind != "table" or (
+                            obj.schema == "hr"
+                            and name
+                            in {"employee", "work_schedule", "raw_clock_punch", "monthly_timesheet"}
+                        )
 
                     context = MigrationContext.configure(
                         sync,
@@ -75,5 +79,51 @@ def test_migration_0062_is_reversible_and_hr_matches_orm() -> None:
         asyncio.run(verify("0061"))
         command.upgrade(configuration, "0062")
         asyncio.run(verify("0062"))
+    finally:
+        command.upgrade(configuration, "head")
+
+
+def test_migration_0063_is_reversible_and_preserves_the_attendance_foundation() -> None:
+    configuration = Config("alembic.ini")
+    expected_tables = {
+        "rep_import",
+        "rep_employee_binding",
+        "attendance_assessment",
+        "time_bank_entry",
+    }
+
+    async def verify(revision: str) -> None:
+        database = Database(get_settings())
+        try:
+            async with database.engine.connect() as connection:
+
+                def inspect_revision(sync: Connection) -> None:
+                    inspector = inspect(sync)
+                    assert MigrationContext.configure(sync).get_current_heads() == (revision,)
+                    tables = set(inspector.get_table_names(schema="hr"))
+                    assert {
+                        "employee",
+                        "work_schedule",
+                        "raw_clock_punch",
+                        "monthly_timesheet",
+                    } <= tables
+                    if revision == "0062":
+                        assert expected_tables.isdisjoint(tables)
+                    else:
+                        assert expected_tables <= tables
+                        assert any(
+                            fk["constrained_columns"] == ["company_id", "employee_id", "competence"]
+                            for fk in inspector.get_foreign_keys("time_bank_entry", schema="hr")
+                        )
+
+                await connection.run_sync(inspect_revision)
+        finally:
+            await database.dispose()
+
+    try:
+        command.downgrade(configuration, "0062")
+        asyncio.run(verify("0062"))
+        command.upgrade(configuration, "0063")
+        asyncio.run(verify("0063"))
     finally:
         command.upgrade(configuration, "head")

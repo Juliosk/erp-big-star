@@ -379,7 +379,7 @@ def test_closed_timesheet_is_immutable_and_sod_is_enforced_in_postgresql() -> No
             for sql in (
                 "UPDATE hr.monthly_timesheet SET version=version+1 WHERE company_id=:company",
                 "DELETE FROM hr.monthly_timesheet WHERE company_id=:company",
-                "TRUNCATE hr.monthly_timesheet",
+                "TRUNCATE hr.monthly_timesheet CASCADE",
             ):
                 async with session.begin_nested() as savepoint:
                     with pytest.raises(IntegrityError):

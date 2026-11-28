@@ -564,6 +564,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "defusedxml" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "minio" },
     { name = "openpyxl" },
     { name = "pydantic-settings" },
@@ -576,7 +577,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pdfplumber" },
     { name = "pip-audit" },
@@ -599,6 +599,7 @@ requires-dist = [
     { name = "cryptography", specifier = "==46.0.3" },
     { name = "defusedxml", specifier = "==0.7.1" },
     { name = "fastapi", specifier = "==0.141.1" },
+    { name = "httpx2", specifier = "==2.12.0" },
     { name = "minio", specifier = "==7.2.20" },
     { name = "openpyxl", specifier = "==3.1.5" },
     { name = "pydantic-settings", specifier = "==2.15.0" },
@@ -611,7 +612,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", extras = ["toml"], specifier = "==7.16.0" },
-    { name = "httpx2", specifier = "==2.12.0" },
     { name = "mypy", specifier = "==2.3.1" },
     { name = "pdfplumber", specifier = "==0.11.7" },
     { name = "pip-audit", specifier = "==2.10.1" },
