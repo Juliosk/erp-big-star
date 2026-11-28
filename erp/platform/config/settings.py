@@ -140,6 +140,14 @@ class Settings(BaseSettings):
         "hr.time_adjustment.create",
         "hr.time_period.read",
         "hr.time_period.close",
+        "mdm.partner.read",
+        "mdm.partner.create",
+        "mdm.partner.update",
+        "mdm.partner.role_manage",
+        "mdm.partner.status_manage",
+        "mdm.banking.read",
+        "mdm.banking.manage",
+        "mdm.banking.read_sensitive",
     )
 
     @model_validator(mode="after")

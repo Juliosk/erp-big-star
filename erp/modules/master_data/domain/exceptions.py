@@ -1,0 +1,40 @@
+"""Stable MDM failures, independent of HTTP and persistence."""
+
+
+class MasterDataError(ValueError):
+    code = "MDM_VALIDATION_ERROR"
+
+
+class InvalidTaxIdentityError(MasterDataError):
+    code = "MDM_INVALID_TAX_IDENTITY"
+
+
+class InvalidPixKeyError(MasterDataError):
+    code = "MDM_INVALID_PIX_KEY"
+
+
+class InvalidBankAccountError(MasterDataError):
+    code = "MDM_INVALID_BANK_ACCOUNT"
+
+
+class MasterDataScopeError(MasterDataError):
+    code = "MDM_SCOPE_VIOLATION"
+
+
+class MasterDataConflictError(MasterDataError):
+    code = "MDM_CONFLICT"
+
+
+class InvalidMasterDataStateError(MasterDataError):
+    code = "MDM_INVALID_STATE"
+
+
+__all__ = [
+    "InvalidBankAccountError",
+    "InvalidMasterDataStateError",
+    "InvalidPixKeyError",
+    "InvalidTaxIdentityError",
+    "MasterDataConflictError",
+    "MasterDataError",
+    "MasterDataScopeError",
+]

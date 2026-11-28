@@ -4,6 +4,7 @@ from erp.modules.admin.application.authorization import require_permission
 from erp.modules.admin.application.company_access import CompanyAccessService
 from erp.modules.admin.application.security import SecurityContext, SecurityContextResolver
 from erp.modules.admin.domain import (
+    AuthenticationLevel,
     AuthorizationPolicy,
     DataClassification,
     Permission,
@@ -13,6 +14,7 @@ from erp.modules.admin.domain import (
 )
 
 __all__ = [
+    "AuthenticationLevel",
     "AuthorizationPolicy",
     "CompanyAccessService",
     "DataClassification",
