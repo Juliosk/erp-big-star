@@ -34,7 +34,7 @@ def test_other_owners_cannot_import_mdm_private_domain_or_adapters() -> None:
 
 def test_mdm_repositories_never_own_transactions_and_ports_never_import_adapters() -> None:
     violations: list[tuple[str, int, str]] = []
-    for source in (MODULE / "infrastructure").glob("*.py"):
+    for source in (MODULE / "infrastructure").glob("*repository.py"):
         tree = ast.parse(source.read_text(encoding="utf-8"))
         violations.extend(
             (source.name, node.lineno, node.func.attr)

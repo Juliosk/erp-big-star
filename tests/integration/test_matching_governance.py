@@ -329,10 +329,12 @@ def test_override_uses_m22_levels_enforces_sod_and_commits_audit_outbox_atomical
                 )
                 audit_operations = list(
                     await session.scalars(
-                        select(AuditEventModel.operation).where(
+                        select(AuditEventModel.operation)
+                        .where(
                             AuditEventModel.company_id == api.matching.data.company_id,
                             AuditEventModel.entity_id == api.discrepancy.id,
                         )
+                        .order_by(AuditEventModel.occurred_at, AuditEventModel.id)
                     )
                 )
                 decisions = await session.scalar(

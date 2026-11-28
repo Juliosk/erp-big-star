@@ -3,6 +3,7 @@
 - Status: Accepted — roadmap MDM + Folha/DP autorizado pelo usuário.
 - Entrega: Commit 227 — fundação pura; sem migration, persistência ou API neste lote.
 - Continuação: Commit 228 — persistência PostgreSQL conforme [contrato operacional](../master-data-persistence.md).
+- Continuação: Commit 229 — serviços, APIs e cockpit conforme [runbook MDM](../master-data-runbook.md).
 - Contexto: `erp/modules/master_data`, separado de RH, CRM, Compras e Financeiro.
 
 ## Decisão e ownership

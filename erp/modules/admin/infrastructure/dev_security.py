@@ -27,7 +27,9 @@ class DevSecurityContextResolver:
         self._token = settings.dev_auth_token.get_secret_value().encode("ascii")
         self._context = SecurityContext(
             principal=AuthenticatedPrincipal(
-                settings.dev_auth_actor_id, uuid4(), AuthenticationLevel.LEVEL_1
+                settings.dev_auth_actor_id,
+                uuid4(),
+                AuthenticationLevel(settings.dev_auth_authentication_level),
             ),
             permissions=frozenset(PermissionCode(code) for code in settings.dev_auth_permissions),
             scopes=frozenset(

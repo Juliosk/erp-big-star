@@ -33,6 +33,10 @@ class InvalidMasterDataStateError(MasterDataError):
     code = "MDM_INVALID_STATE"
 
 
+class MasterDataNotFoundError(MasterDataError):
+    code = "MDM_RESOURCE_NOT_FOUND"
+
+
 __all__ = [
     "InvalidBankAccountError",
     "InvalidMasterDataStateError",
@@ -40,6 +44,7 @@ __all__ = [
     "InvalidTaxIdentityError",
     "MasterDataConflictError",
     "MasterDataError",
+    "MasterDataNotFoundError",
     "MasterDataScopeError",
     "MasterDataVersionConflictError",
 ]

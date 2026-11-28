@@ -20,6 +20,7 @@ from erp.modules.master_data.domain.exceptions import (
     InvalidTaxIdentityError,
     MasterDataConflictError,
     MasterDataError,
+    MasterDataNotFoundError,
     MasterDataScopeError,
     MasterDataVersionConflictError,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "InvalidTaxIdentityError",
     "MasterDataConflictError",
     "MasterDataError",
+    "MasterDataNotFoundError",
     "MasterDataScopeError",
     "MasterDataVersionConflictError",
     "PartnerAddress",

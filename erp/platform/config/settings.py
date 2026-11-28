@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
 from pydantic import Field, PositiveInt, SecretStr, model_validator
@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     log_level: LogLevel = LogLevel.INFO
     readiness_database_timeout_seconds: float = Field(default=2.0, gt=0)
     dev_auth_enabled: bool = False
+    dev_auth_authentication_level: Literal["LEVEL_1", "LEVEL_2", "LEVEL_3"] = "LEVEL_1"
     dev_auth_token: SecretStr = SecretStr("")
     dev_auth_actor_id: UUID | None = None
     dev_auth_company_ids: tuple[UUID, ...] = ()

@@ -113,6 +113,12 @@ from erp.modules.inventory.application import (
 from erp.modules.inventory.infrastructure import PostgresInventoryCatalogue
 from erp.modules.inventory.infrastructure.adjustments import PostgresInventoryAdjustments
 from erp.modules.inventory.infrastructure.reservations import PostgresInventoryReservations
+from erp.modules.master_data.api.boundary import MdmNoStoreMiddleware
+from erp.modules.master_data.api.routes import router as mdm_router
+from erp.modules.master_data.application.banking import BankingService
+from erp.modules.master_data.application.partners import BusinessPartnerService
+from erp.modules.master_data.application.permissions import MdmAuthorization
+from erp.modules.master_data.infrastructure.unit_of_work import PostgresMdmUnitOfWork
 from erp.modules.pricing.api import router as pricing_router
 from erp.modules.pricing.application import (
     PricingAuthorization,
@@ -287,6 +293,8 @@ def create_app(
     hr_commands: HrApplicationService | None = None,
     hr_queries: HrQueryService | None = None,
     hr_ingestion: HrIngestionService | None = None,
+    mdm_partners: BusinessPartnerService | None = None,
+    mdm_banking: BankingService | None = None,
 ) -> FastAPI:
     """Build the public HTTP application."""
     resolved_settings = settings or get_settings()
@@ -793,6 +801,15 @@ def create_app(
                     resolved_settings.hr_rep_profiles_json.get_secret_value()
                 ),
             )
+    if isinstance(resolved_database, Database):
+        mdm_authorization = MdmAuthorization(
+            CompanyAccessService(PostgresCorporateDirectory(resolved_database))
+        )
+        mdm_transactions = PostgresMdmUnitOfWork(resolved_database)
+        if mdm_partners is None:
+            mdm_partners = BusinessPartnerService(mdm_transactions, mdm_authorization)
+        if mdm_banking is None:
+            mdm_banking = BankingService(mdm_transactions, mdm_authorization)
     if fiscal_artifact_storage is None and resolved_settings.import_storage_access_key:
         fiscal_artifact_storage = MinioStorage(resolved_settings)
     if resolved_fiscal_documents is not None and fiscal_artifact_storage is not None:
@@ -947,6 +964,10 @@ def create_app(
     application.state.hr_ingestion = hr_ingestion
     application.include_router(hr_router)
     application.add_middleware(HrNoStoreMiddleware)
+    application.state.mdm_partners = mdm_partners
+    application.state.mdm_banking = mdm_banking
+    application.include_router(mdm_router)
+    application.add_middleware(MdmNoStoreMiddleware)
     application.include_router(health_router)
     application.include_router(admin_router)
     application.include_router(product_router)

@@ -38,7 +38,9 @@ def _response(
             correlation_id=_correlation_id(request),
         )
     )
-    if request.url.path == "/api/v1/hr" or request.url.path.startswith("/api/v1/hr/"):
+    if request.url.path in {"/api/v1/hr", "/api/v1/master-data"} or request.url.path.startswith(
+        ("/api/v1/hr/", "/api/v1/master-data/")
+    ):
         headers = {**(headers or {}), "Cache-Control": "no-store"}
     return JSONResponse(
         status_code=status_code,
