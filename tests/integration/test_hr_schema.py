@@ -9,11 +9,16 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import Connection, inspect
+from sqlalchemy import Connection, inspect, select
 
-from erp.modules.hr.infrastructure import models  # register HR metadata
+from erp.modules.hr.domain import Employee, RawClockPunch
+from erp.modules.hr.infrastructure import (
+    RawClockPunchRepository,
+    models,  # register HR metadata
+)
 from erp.platform.config import get_settings
 from erp.platform.database import Base, Database
+from tests.integration.test_hr_repository import hr_fixture
 
 pytestmark = pytest.mark.integration
 
@@ -84,6 +89,8 @@ def test_migration_0062_is_reversible_and_hr_matches_orm() -> None:
 
 
 def test_migration_0063_is_reversible_and_preserves_the_attendance_foundation() -> None:
+    # Load all FK targets before Alembic sorts metadata, including in isolated runs.
+    import_module("erp.apps.api.app")
     configuration = Config("alembic.ini")
     expected_tables = {
         "rep_import",
@@ -91,6 +98,17 @@ def test_migration_0063_is_reversible_and_preserves_the_attendance_foundation() 
         "attendance_assessment",
         "time_bank_entry",
     }
+
+    async def seed_foundation() -> tuple[Employee, tuple[RawClockPunch, ...]]:
+        async with hr_fixture() as data:
+            punches = data.punches()
+            async with data.database.session() as session, session.begin():
+                repository = RawClockPunchRepository(session, company_id=data.employee.company_id)
+                for punch in punches:
+                    await repository.add(punch)
+            return data.employee, punches
+
+    employee, punches = asyncio.run(seed_foundation())
 
     async def verify(revision: str) -> None:
         database = Database(get_settings())
@@ -107,6 +125,31 @@ def test_migration_0063_is_reversible_and_preserves_the_attendance_foundation() 
                         "raw_clock_punch",
                         "monthly_timesheet",
                     } <= tables
+                    identity = sync.execute(
+                        select(
+                            models.EmployeeModel.employee_id,
+                            models.EmployeeModel.registration_number,
+                        ).where(
+                            models.EmployeeModel.company_id == employee.company_id,
+                            models.EmployeeModel.employee_id == employee.employee_id,
+                        )
+                    ).one()
+                    assert tuple(identity) == (employee.employee_id, employee.registration_number)
+                    persisted_punches = sync.execute(
+                        select(
+                            models.RawClockPunchModel.rep_serial,
+                            models.RawClockPunchModel.nsr,
+                            models.RawClockPunchModel.occurred_at,
+                        )
+                        .where(
+                            models.RawClockPunchModel.company_id == employee.company_id,
+                            models.RawClockPunchModel.employee_id == employee.employee_id,
+                        )
+                        .order_by(models.RawClockPunchModel.nsr)
+                    ).all()
+                    assert [tuple(row) for row in persisted_punches] == [
+                        (punch.rep_serial, punch.nsr, punch.occurred_at) for punch in punches
+                    ]
                     if revision == "0062":
                         assert expected_tables.isdisjoint(tables)
                     else:
@@ -115,6 +158,22 @@ def test_migration_0063_is_reversible_and_preserves_the_attendance_foundation() 
                             fk["constrained_columns"] == ["company_id", "employee_id", "competence"]
                             for fk in inspector.get_foreign_keys("time_bank_entry", schema="hr")
                         )
+
+                        def only_hr(
+                            obj: Any, name: str | None, kind: str, reflected: bool, compare_to: Any
+                        ) -> bool:
+                            return kind != "table" or obj.schema == "hr"
+
+                        comparison = MigrationContext.configure(
+                            sync,
+                            opts={
+                                "include_schemas": True,
+                                "include_object": only_hr,
+                                "compare_type": True,
+                                "compare_server_default": True,
+                            },
+                        )
+                        assert compare_metadata(comparison, Base.metadata) == []
 
                 await connection.run_sync(inspect_revision)
         finally:

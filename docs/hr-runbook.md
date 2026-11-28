@@ -1,7 +1,7 @@
 # RH — Pessoas, ponto e fechamento mensal (M20)
 
-Referência operacional: Commit 225. Alembic **0063 (head)**; este commit não
-introduz migração. Decisões: [ADR 0198](adr/0198-hr-employee-domain.md),
+Referência operacional: Commits 225–226. Alembic **0063 (head)**; estes commits
+não introduzem migração. Decisões: [ADR 0198](adr/0198-hr-employee-domain.md),
 [ADR 0199](adr/0199-hr-rep-and-attendance-domain.md) e
 [ADR 0200](adr/0200-hr-monthly-timesheet-closure.md).
 
@@ -71,6 +71,10 @@ de produção deve vir do adaptador de autenticação corporativa.
    quando escalas, vínculos ou novas marcações alterarem a origem dos dados.
 
 ## REP agnóstico, Control iD e AFD
+
+O contrato contempla REP-C, REP-A e REP-P na fronteira de ingestão da
+Portaria MTP 671/2021, conforme o [ADR 0199](adr/0199-hr-rep-and-attendance-domain.md).
+O suporte de parser não equivale à homologação do dispositivo instalado.
 
 Configure `HR_REP_PROFILES_JSON` no ambiente seguro do servidor. O valor é
 tratado como segredo nas configurações. O servidor inicia sem perfis por padrão;
@@ -174,6 +178,87 @@ expressa do acordo. O banco apresentado é de duração física, não substitui 
 base de remuneração noturna. Conferir não efetiva banco: somente fechar grava
 lançamentos imutáveis com data de expiração e referência do acordo.
 
+### Regras de apuração implementadas
+
+O motor urbano aprovado aplica tolerância inclusiva de **5 minutos por marca**
+e **10 minutos no total diário**, somando os desvios absolutos de todas as
+marcas. Se qualquer limite for excedido, considera a duração física integral,
+sem subtrair uma franquia de minutos. Horários previstos e marcas originais
+permanecem separados. A faixa noturna usa **22:00–05:00**, no fuso IANA da
+escala, e a hora reduzida de **52 minutos e 30 segundos**, com conversão exata
+`night_seconds * 3600 / 3150`, sem arredondamento intermediário.
+Referência: [CLT, arts. 58 e 73 — Câmara dos Deputados](https://www2.camara.leg.br/legin/fed/declei/1940-1949/decreto-lei-5452-1-maio-1943-415500-normaatualizada-pe.html).
+
+Prorrogação após 05:00 tem padrão `REVIEW`, sinalizando pendência.
+`APPLY` e `EXCLUDE` exigem justificativa explícita e decisão adequada ao regime
+e às normas aplicáveis. O código não decide automaticamente essa elegibilidade.
+O banco admite `SAME_MONTH` no mesmo mês, `INDIVIDUAL_WRITTEN` em até seis meses
+e `COLLECTIVE` em até doze meses, sempre com acordo vigente. No fluxo inicial,
+mais de dez horas físicas ou mais de duas horas de saldo positivo geram revisão;
+débitos dependem de `allow_debits`. A duração noturna equivalente não é somada
+automaticamente ao banco físico nem transformada em adicional monetário.
+
+### Exemplos executáveis de apuração
+
+Dados sintéticos para demonstrar a aritmética do motor. Estes exemplos não
+atestam a regularidade de uma escala, intervalos ou regime remuneratório.
+`test_hr_runbook_compliance.py` lê este JSON e executa o calculador público,
+comparando tempos físicos, tempos considerados, noturno e prorrogação pendente.
+As datas com virada de dia são explícitas; durações estão em segundos.
+
+```json
+[
+  {
+    "id": "tolerancia_dentro_dos_dois_limites",
+    "work_date": "2026-10-01",
+    "zone": "America/Sao_Paulo",
+    "planned": [["2026-10-01T08:00:00-03:00", "2026-10-01T12:00:00-03:00"], ["2026-10-01T13:00:00-03:00", "2026-10-01T17:00:00-03:00"]],
+    "punches": ["2026-10-01T08:04:00-03:00", "2026-10-01T12:00:00-03:00", "2026-10-01T13:00:00-03:00", "2026-10-01T17:05:00-03:00"],
+    "expected": {"worked_seconds": 28860, "credited_seconds": 28800, "night_seconds": 0, "pending_night_extension_seconds": 0, "night_equivalent_seconds": "0"}
+  },
+  {
+    "id": "limite_por_marca_excedido",
+    "work_date": "2026-10-01",
+    "zone": "America/Sao_Paulo",
+    "planned": [["2026-10-01T08:00:00-03:00", "2026-10-01T12:00:00-03:00"], ["2026-10-01T13:00:00-03:00", "2026-10-01T17:00:00-03:00"]],
+    "punches": ["2026-10-01T08:00:00-03:00", "2026-10-01T12:00:00-03:00", "2026-10-01T13:00:00-03:00", "2026-10-01T17:06:00-03:00"],
+    "expected": {"worked_seconds": 29160, "credited_seconds": 29160, "night_seconds": 0, "pending_night_extension_seconds": 0, "night_equivalent_seconds": "0"}
+  },
+  {
+    "id": "limite_diario_excedido",
+    "work_date": "2026-10-01",
+    "zone": "America/Sao_Paulo",
+    "planned": [["2026-10-01T08:00:00-03:00", "2026-10-01T12:00:00-03:00"], ["2026-10-01T13:00:00-03:00", "2026-10-01T17:00:00-03:00"]],
+    "punches": ["2026-10-01T08:05:00-03:00", "2026-10-01T11:55:00-03:00", "2026-10-01T13:05:00-03:00", "2026-10-01T17:05:00-03:00"],
+    "expected": {"worked_seconds": 28200, "credited_seconds": 28200, "night_seconds": 0, "pending_night_extension_seconds": 0, "night_equivalent_seconds": "0"}
+  },
+  {
+    "id": "noturno_com_prorrogacao_em_revisao",
+    "work_date": "2026-10-01",
+    "zone": "America/Sao_Paulo",
+    "planned": [["2026-10-01T22:00:00-03:00", "2026-10-02T06:00:00-03:00"]],
+    "punches": ["2026-10-01T22:00:00-03:00", "2026-10-02T06:00:00-03:00"],
+    "expected": {"worked_seconds": 28800, "credited_seconds": 28800, "night_seconds": 25200, "pending_night_extension_seconds": 3600, "night_equivalent_seconds": "28800"}
+  }
+]
+```
+
+### Matriz de ocorrências
+
+| Código | Bloqueia fechamento | Tratamento operacional |
+| --- | --- | --- |
+| `MISSING_SCHEDULE` | Sim | Cadastrar a escala do dia, inclusive descanso, e reapurar |
+| `SCHEDULE_CROSSES_DAY_BOUNDARY` | Sim | Conferir limite do dia operacional e intervalos da escala |
+| `INCOMPLETE_OR_AMBIGUOUS_MARKS` | Sim | Conferir a origem REP e encaminhar tratamento governado, sem criar batida sintética |
+| `NIGHT_EXTENSION_REVIEW` | Sim | Decidir a política noturna aplicável com justificativa e reapurar |
+| `TOLERANCE_APPLIED` | Não | Conferir a diferença entre duração física e duração considerada |
+| `OVERTIME_DETECTED` | Não | Conferir o saldo e seu tratamento remuneratório ou acordo |
+| `SHORTFALL_DETECTED` | Não | Conferir o saldo negativo e a política aplicável |
+| `BALANCE_WITHOUT_BANK_AGREEMENT` | Não | Não gera banco; encaminhar o tratamento remuneratório próprio |
+| `BANK_AGREEMENT_OUT_OF_VALIDITY` | Sim | Verificar a vigência do acordo e reapurar |
+| `BANK_DAILY_LIMIT_REVIEW` | Sim | Encaminhar revisão de limites, sem lançamento automático |
+| `BANK_DEBIT_REVIEW` | Sim | Conferir a autorização expressa de débito no acordo |
+
 **SOD_VIOLATION:** preparador e qualquer autor de ajuste estão impedidos de
 fechar o mesmo espelho. Um segundo usuário autorizado precisa revisar e fechar.
 Conceder a permissão de fechamento ao preparador não supera a regra.
@@ -190,7 +275,9 @@ são imutáveis também por restrições/triggers no banco.
 | Código | Conduta |
 | --- | --- |
 | `AUTHENTICATION_REQUIRED` / `PERMISSION_FORBIDDEN` | Reautenticar ou solicitar o perfil adequado; não trocar o `company_id` para contornar |
-| `HR_RESOURCE_NOT_FOUND` | Conferir empresa, colaborador, competência e perfil REP autorizado |
+| `AUTHENTICATION_UNAVAILABLE` | Restabelecer o adaptador de identidade; não ativar autenticação de desenvolvimento em produção |
+| `HR_RESOURCE_NOT_FOUND` / `RESOURCE_NOT_FOUND` | Conferir empresa, colaborador, competência e perfil REP autorizado; a resposta não confirma recursos fora do escopo |
+| `SCOPE_FORBIDDEN` | Solicitar escopo corporativo válido; uma concessão restrita à filial não autoriza dados pessoais de toda a empresa |
 | `PRECONDITION_REQUIRED` / `INVALID_IF_MATCH` | Consultar a versão e enviar ETag forte |
 | `VERSION_CONFLICT` | Recarregar, revisar alterações e repetir conscientemente |
 | `SOD_VIOLATION` | Solicitar fechamento a revisor independente |
@@ -201,6 +288,7 @@ são imutáveis também por restrições/triggers no banco.
 | `TIMESHEET_IMMUTABLE` | Não reabrir ou editar diretamente; encaminhar correção por processo governado |
 | `HR_VALIDATION_ERROR` / `VALIDATION_ERROR` | Corrigir campos, intervalos, fuso, competência ou política |
 | `HR_UNAVAILABLE` | Verificar composição da aplicação, banco e migrações antes de repetir |
+| `INTERNAL_ERROR` | Preservar o correlation ID, verificar infraestrutura e rollback, consultar o estado antes de repetir e não divulgar payloads pessoais no chamado |
 
 Em indisponibilidade do REP, retenha o AFD original e retome por NSR cadastrado.
 Em falha transacional, consulte o SHA/resultado da importação e a versão do
@@ -208,6 +296,37 @@ espelho. Nunca apague evidências, desative triggers ou altere NSR para forçar
 reprocessamento. Uma marcação tardia após fechamento é preservada e sinalizada
 em `late_employee_ids`; não altera o espelho já fechado. Encaminhe a revisão ao
 responsável de RH com correlation ID e evidência sob acesso restrito.
+
+### Contingência operacional
+
+1. **REP ou rede indisponível:** registre o incidente, responsável e último NSR
+   recebido. Retenha os arquivos originais sob acesso restrito e retome a coleta
+   oficial do equipamento quando a comunicação estiver restabelecida. Não gere
+   horários sintéticos para preencher lacunas.
+2. **Timeout com resultado desconhecido:** consulte as marcações e a versão do
+   espelho. Reenvie a mesma evidência original; o SHA-256 e a chave
+   `(company_id, rep_serial, nsr)` desduplicam o replay exato.
+3. **NSR conflitante ou arquivo inválido:** separe a evidência e o correlation ID
+   para investigação do responsável pela integração. Nenhuma parte do lote
+   inválido deve ser aceita manualmente nem deve substituir a marcação existente.
+4. **Falha de Audit/Outbox ou banco:** restabeleça a infraestrutura, confirme o
+   rollback do estado e consulte a revisão antes de tentar novamente. Não
+   publique `TimePeriodClosed` manualmente para simular um fechamento.
+5. **Marcação tardia:** preserve a evidência, observe `late_employee_ids` e
+   encaminhe revisão. Não reabra o espelho ou regrave o banco fechado por SQL.
+
+### Pendências e limites do encerramento
+
+| Identificador | Item | Estado | Responsável e evidência de liberação |
+| --- | --- | --- | --- |
+| HR-PILOT-001 | Equipamento real | PENDENTE | Integração/RH: modelo, firmware, identificação do estabelecimento e AFD real validado com comparação dos NSRs e horários |
+| HR-PILOT-002 | Assinatura P7S | PENDENTE | Integração/Segurança: validação criptográfica, cadeia de confiança e testes com assinaturas válidas, inválidas e expiradas; até lá `NOT_PERFORMED` |
+| HR-EVOLUTION-001 | AEJ e exportações legais | FORA DO SLICE | RH/Produto: contrato, leiaute e testes próprios antes de declarar entrega |
+| HR-EVOLUTION-002 | Folha, férias, benefícios e regimes especiais | FORA DO SLICE | RH/Produto: backlog e regras específicos, sem inferência de folha pelo saldo físico |
+
+O encerramento técnico cobre os Commits 222–226. O piloto com REP real depende
+de HR-PILOT-001 e HR-PILOT-002; não se declara homologação integral da Portaria
+671 a partir dos mocks. Métricas e auditoria final: [relatório de encerramento](hr-closure.md).
 
 ## Verificação de entrega
 
