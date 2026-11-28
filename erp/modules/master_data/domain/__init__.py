@@ -21,6 +21,7 @@ from erp.modules.master_data.domain.exceptions import (
     MasterDataConflictError,
     MasterDataError,
     MasterDataScopeError,
+    MasterDataVersionConflictError,
 )
 from erp.modules.master_data.domain.pix import PixKey, PixKeyKind
 from erp.modules.master_data.domain.tax_identity import TaxIdentity, TaxIdentityKind
@@ -39,6 +40,7 @@ __all__ = [
     "MasterDataConflictError",
     "MasterDataError",
     "MasterDataScopeError",
+    "MasterDataVersionConflictError",
     "PartnerAddress",
     "PartnerRole",
     "PartnerStatus",

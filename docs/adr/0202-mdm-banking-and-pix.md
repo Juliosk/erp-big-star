@@ -2,6 +2,7 @@
 
 - Status: Accepted.
 - Entrega: Commit 227 — domínio puro, RBAC e testes.
+- Continuação: Commit 228 — contas/PIX tenant-bound, conforme [contrato de persistência](../master-data-persistence.md).
 - Decisão de DoR do usuário: **validação estrutural agora; DVs por banco depois**.
 
 ## Modelo e vínculo

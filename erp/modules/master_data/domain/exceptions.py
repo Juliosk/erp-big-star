@@ -25,6 +25,10 @@ class MasterDataConflictError(MasterDataError):
     code = "MDM_CONFLICT"
 
 
+class MasterDataVersionConflictError(MasterDataConflictError):
+    code = "VERSION_CONFLICT"
+
+
 class InvalidMasterDataStateError(MasterDataError):
     code = "MDM_INVALID_STATE"
 
@@ -37,4 +41,5 @@ __all__ = [
     "MasterDataConflictError",
     "MasterDataError",
     "MasterDataScopeError",
+    "MasterDataVersionConflictError",
 ]

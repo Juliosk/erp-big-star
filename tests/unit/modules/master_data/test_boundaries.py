@@ -1,5 +1,6 @@
 """MDM architectural seams and canonical ownership are executable constraints."""
 
+import ast
 from pathlib import Path
 
 from tests.unit.test_architecture_boundaries import imported_modules
@@ -29,6 +30,25 @@ def test_other_owners_cannot_import_mdm_private_domain_or_adapters() -> None:
         and not imported.startswith("erp.modules.master_data.contracts")
     ]
     assert violations == []
+
+
+def test_mdm_repositories_never_own_transactions_and_ports_never_import_adapters() -> None:
+    violations: list[tuple[str, int, str]] = []
+    for source in (MODULE / "infrastructure").glob("*.py"):
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        violations.extend(
+            (source.name, node.lineno, node.func.attr)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"commit", "rollback", "begin", "begin_nested"}
+        )
+    assert violations == []
+    ports = (MODULE / "application" / "repositories.py").read_text(encoding="utf-8")
+    assert not any(
+        imported.startswith(("sqlalchemy", "fastapi", "pydantic")) or ".infrastructure" in imported
+        for imported in imported_modules(ports)
+    )
 
 
 def test_approved_adrs_record_coexistence_structural_limits_and_future_boundaries() -> None:

@@ -120,6 +120,7 @@ def test_migration_head_matches_erp_orm_across_schemas() -> None:
     # Load the ORM mappings used by the API composition root even when run in isolation.
     import_module("erp.apps.api.app")
     import_module("erp.modules.hr.infrastructure")
+    import_module("erp.modules.master_data.infrastructure")
     head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
     assert head is not None
 

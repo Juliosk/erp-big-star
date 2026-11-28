@@ -2,6 +2,7 @@
 
 - Status: Accepted — roadmap MDM + Folha/DP autorizado pelo usuário.
 - Entrega: Commit 227 — fundação pura; sem migration, persistência ou API neste lote.
+- Continuação: Commit 228 — persistência PostgreSQL conforme [contrato operacional](../master-data-persistence.md).
 - Contexto: `erp/modules/master_data`, separado de RH, CRM, Compras e Financeiro.
 
 ## Decisão e ownership
@@ -69,6 +70,11 @@ Persistência futura: schema dedicado `master_data`, unicidade de identidade por
 `(company_id, country_code, identity_kind, identity_value)`, filhos com FKs
 compostas e concorrência otimista por `version`. Nenhuma unicidade global entre
 empresas é inferida. Não se cria FK física cross-domain neste lote.
+
+No Commit 228 essa persistência passa a existir. A referência corporativa
+`business_partner.company_id → admin.company.id` segue a convenção M1 de tenant
+com `RESTRICT`. Os demais vínculos permanecem internos ao MDM, compostos por
+`company_id`; não há FKs nem importações privadas para owners operacionais.
 
 Serviços futuros controlarão transação, idempotência, Audit e Outbox no mesmo
 boundary. Snapshots históricos de pedidos, documentos fiscais e pagamentos não
