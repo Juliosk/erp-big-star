@@ -18,6 +18,7 @@ from erp.modules.customer.infrastructure.contact_address_model import (
     CustomerContactModel,
 )
 from erp.modules.customer.infrastructure.customer_repository import CustomerRepository
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -79,7 +80,7 @@ class CustomerContactAddressRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="CUSTOMER_CONTACT_CONFLICT",
                     message="This customer contact already exists.",

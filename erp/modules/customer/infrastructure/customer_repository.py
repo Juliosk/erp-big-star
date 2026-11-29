@@ -16,6 +16,7 @@ from erp.modules.customer.domain import (
 )
 from erp.modules.customer.infrastructure.customer_model import CustomerModel
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -64,7 +65,7 @@ class CustomerRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="CUSTOMER_DUPLICATE_EXACT_MATCH",
                     message="A customer with this CPF/CNPJ already exists for the selected company.",

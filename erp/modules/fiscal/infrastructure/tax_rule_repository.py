@@ -22,6 +22,7 @@ from erp.modules.fiscal.domain import (
     TaxRuleVersionConflictError,
 )
 from erp.modules.fiscal.infrastructure.tax_rule_model import TaxRuleModel
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class TaxRuleRepository:
@@ -147,7 +148,7 @@ class TaxRuleRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise TaxRuleConflictError(
                     "Tax-rule code and version already exist for this company."
                 ) from error

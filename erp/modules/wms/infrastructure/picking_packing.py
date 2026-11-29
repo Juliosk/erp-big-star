@@ -60,6 +60,7 @@ from erp.modules.wms.infrastructure.wms_model import (
 )
 from erp.platform.concurrency import OptimisticLockError
 from erp.platform.database import Database
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 ZERO = Decimal("0")
@@ -603,7 +604,7 @@ async def _flush_conflict(session: AsyncSession, message: str) -> None:
     try:
         await session.flush()
     except IntegrityError as error:
-        if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+        if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
             raise ApplicationError(
                 code="WMS_PICKING_PACKING_CONFLICT",
                 message=message,

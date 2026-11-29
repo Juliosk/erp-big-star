@@ -45,6 +45,7 @@ from erp.modules.production.infrastructure.mrp_model import (
     MRPPlannedOrderModel,
     MRPRunHistoryModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 JsonObject = dict[str, Any]
 
@@ -231,7 +232,7 @@ class MRPRunRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505"}:
+            if constraint_sqlstate(error) in {"23503", "23505"}:
                 raise ProductionConflictError(
                     "MRP run or planned order conflicts with persisted tenant data."
                 ) from error

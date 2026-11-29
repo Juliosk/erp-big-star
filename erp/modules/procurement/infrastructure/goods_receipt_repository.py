@@ -24,6 +24,7 @@ from erp.modules.procurement.infrastructure.goods_receipt_model import (
     ReceiptItemModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -401,7 +402,7 @@ class GoodsReceiptRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise GoodsReceiptConflictError from error
             raise
 

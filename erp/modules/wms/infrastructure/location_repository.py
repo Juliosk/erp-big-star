@@ -28,6 +28,7 @@ from erp.modules.wms.infrastructure.location_model import (
     WmsZoneModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -495,7 +496,7 @@ class WMSLocationRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+            if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
                 raise _conflict(message) from error
             raise
 

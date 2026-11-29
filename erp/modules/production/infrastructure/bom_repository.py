@@ -22,6 +22,7 @@ from erp.modules.production.infrastructure.engineering_model import (
     BomComponentModel,
     BomHeaderModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 def _bom(
@@ -201,7 +202,7 @@ class BOMRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+            if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
                 raise ProductionConflictError(
                     "BOM conflicts with a product, version or tenant constraint."
                 ) from error

@@ -27,6 +27,7 @@ from erp.modules.workflow.infrastructure.workflow_model import (
     WorkflowStepInstanceModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -64,7 +65,7 @@ def _outside(resource: str) -> ApplicationError:
 
 
 def _duplicate(error: IntegrityError, *, resource: str) -> ApplicationError | None:
-    if getattr(error.orig, "sqlstate", None) == "23505":
+    if constraint_sqlstate(error) == "23505":
         return ApplicationError(
             code=f"WORKFLOW_{resource.upper()}_CONFLICT",
             message=f"This workflow {resource.lower().replace('_', ' ')} already exists.",

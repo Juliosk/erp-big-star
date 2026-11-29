@@ -14,6 +14,7 @@ from erp.modules.payroll.domain.errors import (
     PayrollVersionConflictError,
 )
 from erp.modules.payroll.domain.values import identity, integer
+from erp.platform.database.errors import constraint_sqlstate
 
 
 def scope(expected: UUID, actual: UUID) -> None:
@@ -39,7 +40,7 @@ async def constraints(*, versioned: bool = False) -> AsyncIterator[None]:
     except IntegrityError as error:
         if "payroll_immutable" in str(error.orig):
             raise ImmutablePayrollError("Payroll evidence is immutable.") from error
-        if versioned and getattr(error.orig, "sqlstate", None) == "23505":
+        if versioned and constraint_sqlstate(error) == "23505":
             raise PayrollVersionConflictError("The payroll revision has changed.") from error
         raise PayrollConflictError(
             "Payroll uniqueness or referential integrity conflict."

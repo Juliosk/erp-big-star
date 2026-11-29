@@ -15,6 +15,7 @@ from erp.modules.inventory.domain import (
 )
 from erp.modules.inventory.infrastructure.balance_model import InventoryBalanceModel
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError, ErrorDetail
 
 
@@ -42,7 +43,7 @@ class InventoryBalanceRepository:
             try:
                 await self._session.flush()
             except IntegrityError as error:
-                if getattr(error.orig, "sqlstate", None) == "23505":
+                if constraint_sqlstate(error) == "23505":
                     raise OptimisticLockError(expected_version=1) from error
                 raise
             return _balance(model)

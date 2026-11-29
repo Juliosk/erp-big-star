@@ -24,6 +24,7 @@ from erp.modules.finance.infrastructure.payment_request_model import (
     PaymentRequestItemModel,
     PaymentRequestModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class PaymentRequestRepository:
@@ -187,7 +188,7 @@ class PaymentRequestRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise TreasuryConflictError(
                     "Payment-request code or installment already exists for this company."
                 ) from error

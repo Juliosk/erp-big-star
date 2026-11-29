@@ -32,6 +32,7 @@ from erp.modules.production.infrastructure.production_order_model import (
     ProductionOrderModel,
     ProductionOrderOperationExecutionModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 def _quantity_payload(trace: ProductionLotTrace) -> dict[str, str]:
@@ -409,7 +410,7 @@ class ProductionOrderRepository:
 
     @staticmethod
     def _raise_conflict(error: IntegrityError) -> None:
-        if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+        if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
             raise ProductionConflictError(
                 "Production order conflicts with engineering, product or tenant constraints."
             ) from error

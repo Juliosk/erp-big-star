@@ -27,6 +27,7 @@ from erp.modules.fiscal.infrastructure.inbound_model import (
     InboundFiscalDocumentModel,
     MdeEventModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class InboundFiscalDocumentRepository:
@@ -195,7 +196,7 @@ class InboundFiscalDocumentRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise FiscalDocumentConflictError(
                     "Inbound fiscal access key or MDE event already exists."
                 ) from error

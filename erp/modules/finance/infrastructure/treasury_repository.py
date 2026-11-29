@@ -31,6 +31,7 @@ from erp.modules.finance.infrastructure.treasury_model import (
     PaymentBatchItemModel,
     PaymentBatchModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class PaymentBatchRepository:
@@ -198,7 +199,7 @@ class PaymentBatchRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise TreasuryConflictError(
                     "Payment-batch code, item or audit version already exists for this company."
                 ) from error

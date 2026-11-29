@@ -22,6 +22,7 @@ from erp.modules.finance.infrastructure.payable_model import (
     PayableInstallmentModel,
     PayableModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class PayableRepository:
@@ -192,7 +193,7 @@ class PayableRepository:
 
     @staticmethod
     def _translate(error: IntegrityError) -> None:
-        if getattr(error.orig, "sqlstate", None) == "23505":
+        if constraint_sqlstate(error) == "23505":
             raise PayableConflictError(
                 "Payable document number already exists for this supplier and company."
             ) from error

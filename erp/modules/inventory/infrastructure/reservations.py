@@ -60,6 +60,7 @@ from erp.modules.inventory.infrastructure.reservation_model import (
 )
 from erp.platform.concurrency import OptimisticLockError
 from erp.platform.database import Database
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError, ErrorDetail
 from erp.platform.idempotency import IdempotencyService
 
@@ -111,7 +112,7 @@ class PostgresInventoryReservations(
             try:
                 await session.flush()
             except IntegrityError as error:
-                if getattr(error.orig, "sqlstate", None) == "23505":
+                if constraint_sqlstate(error) == "23505":
                     raise _reservation_conflict(
                         "An active or historical reservation already exists for this reference."
                     ) from error
@@ -634,7 +635,7 @@ class SessionOrderInventoryReservationGateway(OrderInventoryReservationGateway):
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise _reservation_conflict(
                     "An active or historical reservation already exists for this order."
                 ) from error
@@ -820,7 +821,7 @@ class SessionProductionMaterialReservationGateway(
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise _reservation_conflict(
                     "A material reservation already exists for this production order."
                 ) from error

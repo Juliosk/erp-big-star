@@ -8,6 +8,8 @@ from uuid import UUID
 from pydantic import Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from erp.platform.config.database import DatabaseDialect
+
 
 class Environment(StrEnum):
     """Supported deployment environments."""
@@ -180,6 +182,21 @@ class Settings(BaseSettings):
         return self
 
     hr_rep_profiles_json: SecretStr = SecretStr("[]")
+
+    database_dialect: DatabaseDialect = DatabaseDialect.POSTGRESQL
+    compatibility_database_enabled: bool = False
+    compatibility_database_dialect: DatabaseDialect = DatabaseDialect.MSSQL
+    compatibility_database_host: str = ""
+    compatibility_database_port: int | None = Field(default=None, ge=1, le=65535)
+    compatibility_database_name: str = ""
+    compatibility_database_user: str = ""
+    compatibility_database_password: SecretStr = SecretStr("")
+    compatibility_database_timeout: int = Field(default=5, ge=1, le=60)
+    compatibility_database_timezone: str | None = None
+    compatibility_mssql_driver: Literal[
+        "ODBC Driver 17 for SQL Server", "ODBC Driver 18 for SQL Server"
+    ] = "ODBC Driver 18 for SQL Server"
+    compatibility_firebird_client_library: str | None = None
 
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=5432, ge=1, le=65535)

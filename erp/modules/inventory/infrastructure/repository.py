@@ -22,6 +22,7 @@ from erp.modules.inventory.infrastructure.warehouse_model import (
     WarehouseModel,
 )
 from erp.modules.product.infrastructure.product_model import ProductModel
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -36,7 +37,7 @@ def _require_actor(actor_id: UUID) -> None:
 
 
 def _duplicate(error: IntegrityError, *, resource: str) -> ApplicationError | None:
-    if getattr(error.orig, "sqlstate", None) == "23505":
+    if constraint_sqlstate(error) == "23505":
         return ApplicationError(
             code=f"INVENTORY_{resource.upper()}_CONFLICT",
             message=f"This inventory {resource.lower()} already exists for the selected company.",

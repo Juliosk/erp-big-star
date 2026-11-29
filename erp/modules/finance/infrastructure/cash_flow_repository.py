@@ -37,6 +37,7 @@ from erp.modules.finance.infrastructure.cash_flow_model import (
     CashFlowProjectionSnapshotModel,
     CashFlowScenarioDefinitionModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class CashFlowProjectionRepository:
@@ -283,7 +284,7 @@ class CashFlowProjectionRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise CashFlowConflictError(
                     "Cash Flow scenario or projection version already exists for this company."
                 ) from error

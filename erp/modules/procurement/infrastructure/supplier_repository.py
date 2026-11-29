@@ -21,6 +21,7 @@ from erp.modules.procurement.infrastructure.supplier_model import (
     SupplierSiteModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -283,7 +284,7 @@ class SupplierRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise SupplierConflictError from error
             raise
 

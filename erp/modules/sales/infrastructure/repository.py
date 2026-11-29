@@ -19,6 +19,7 @@ from erp.modules.sales.infrastructure.quote_model import (
     SalesQuoteModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -300,7 +301,7 @@ class SalesQuoteRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="SALES_QUOTE_CONFLICT",
                     message="This quote number or revision already exists.",

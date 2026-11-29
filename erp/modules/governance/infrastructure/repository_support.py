@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -30,7 +31,7 @@ async def flush_insert(session: AsyncSession, *, conflict_code: str) -> None:
     try:
         await session.flush()
     except IntegrityError as error:
-        if getattr(error.orig, "sqlstate", None) == "23505":
+        if constraint_sqlstate(error) == "23505":
             raise ApplicationError(
                 code=conflict_code,
                 message="Import identifier or version already exists.",

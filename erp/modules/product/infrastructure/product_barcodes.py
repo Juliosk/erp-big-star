@@ -13,6 +13,7 @@ from erp.modules.product.infrastructure.product_effects import ProductEffects
 from erp.modules.product.infrastructure.product_repository import ProductRepository
 from erp.platform.concurrency import OptimisticLockError
 from erp.platform.database import Database
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 from erp.platform.idempotency import IdempotencyService
 
@@ -117,7 +118,7 @@ class PostgresProductBarcodes:
                 )
                 return result
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="BARCODE_CONFLICT",
                     message="Barcode is already used in this company.",

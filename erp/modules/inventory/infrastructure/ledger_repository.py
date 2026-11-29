@@ -17,6 +17,7 @@ from erp.modules.inventory.infrastructure.ledger_model import (
     InventoryPostingModel,
     InventoryTransactionModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -67,7 +68,7 @@ class InventoryLedgerRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="INVENTORY_LEDGER_CONFLICT",
                     message="This inventory ledger entry already exists.",

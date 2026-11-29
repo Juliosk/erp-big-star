@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from erp.modules.product.domain import Product, ProductLifecycle, ProductType
 from erp.modules.product.infrastructure.product_model import ProductModel
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -59,7 +60,7 @@ class ProductRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="PRODUCT_IDENTIFIER_CONFLICT",
                     message="A product identifier is in use.",

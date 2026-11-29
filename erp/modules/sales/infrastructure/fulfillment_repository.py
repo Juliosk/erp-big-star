@@ -20,6 +20,7 @@ from erp.modules.sales.infrastructure.fulfillment_model import (
     SalesShipmentModel,
 )
 from erp.platform.concurrency import OptimisticLockError
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -70,7 +71,7 @@ class SalesShipmentRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+            if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
                 raise ApplicationError(
                     code="SALES_FULFILLMENT_CONFLICT",
                     message="Sales shipment conflicts with existing fulfillment data.",

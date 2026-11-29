@@ -19,6 +19,7 @@ from erp.modules.pricing.infrastructure.price_list_model import (
     MinimumMarginPolicyModel,
     StandardCostSeedModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -154,7 +155,7 @@ class PricingPolicyRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code=code,
                     message="A pricing policy identifier is already in use.",

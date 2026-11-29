@@ -6,11 +6,11 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import Connection, pool
-from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy import Connection
 
 from erp.platform.config import get_settings
 from erp.platform.database import Base, Database
+from erp.platform.database.factory import ConnectionFactory
 
 config = context.config
 
@@ -53,13 +53,7 @@ def apply_migrations(connection: Connection) -> None:
 
 async def run_migrations_online() -> None:
     """Connect through asyncpg and apply all pending migrations."""
-    configuration = config.get_section(config.config_ini_section, {})
-    configuration["sqlalchemy.url"] = database_url()
-    connectable = async_engine_from_config(
-        configuration,
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    connectable = ConnectionFactory(get_settings()).primary_engine(pooled=False)
 
     async with connectable.connect() as connection:
         await connection.run_sync(apply_migrations)

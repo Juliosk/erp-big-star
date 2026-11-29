@@ -19,6 +19,7 @@ from erp.modules.customer.infrastructure.duplicate_model import (
     CustomerDuplicateCandidateModel,
     CustomerMergeRequestModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 from erp.platform.errors import ApplicationError
 
 
@@ -83,7 +84,7 @@ class CustomerDuplicateRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise ApplicationError(
                     code="CUSTOMER_MERGE_REQUEST_CONFLICT",
                     message="A pending merge request already exists for this customer pair.",

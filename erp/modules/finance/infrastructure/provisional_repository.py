@@ -19,6 +19,7 @@ from erp.modules.finance.domain import (
     ProvisionalFinancialEntry,
 )
 from erp.modules.finance.infrastructure.payable_model import ProvisionalEntryModel
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class ProvisionalEntryRepository:
@@ -164,7 +165,7 @@ class ProvisionalEntryRepository:
 
     @staticmethod
     def _translate(error: IntegrityError) -> None:
-        if getattr(error.orig, "sqlstate", None) == "23505":
+        if constraint_sqlstate(error) == "23505":
             raise PayableConflictError(
                 "A provisional entry already exists for this source and company."
             ) from error

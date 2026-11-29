@@ -32,6 +32,7 @@ from erp.modules.fiscal.infrastructure.fiscal_document_model import (
     FiscalDocumentItemModel,
     FiscalDocumentModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class FiscalDocumentRepository:
@@ -178,7 +179,7 @@ class FiscalDocumentRepository:
 
     @staticmethod
     def _translate(error: IntegrityError) -> None:
-        if getattr(error.orig, "sqlstate", None) == "23505":
+        if constraint_sqlstate(error) == "23505":
             raise FiscalDocumentConflictError(
                 "Fiscal access key or company series/number already exists."
             ) from error

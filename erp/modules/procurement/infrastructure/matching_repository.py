@@ -32,6 +32,7 @@ from erp.modules.procurement.infrastructure.matching_model import (
     MatchingSessionItemModel,
     MatchingSessionModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class ThreeWayMatchRepository:
@@ -193,7 +194,7 @@ class ThreeWayMatchRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise MatchingSessionConflictError(
                     "Matching session identity or version already exists for this company."
                 ) from error

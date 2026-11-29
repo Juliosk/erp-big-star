@@ -28,6 +28,7 @@ from erp.modules.procurement.infrastructure.rfq_model import (
     RequestForQuotationQuoteLineModel,
     RequestForQuotationSupplierModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class RequestForQuotationRepository:
@@ -291,7 +292,7 @@ class RequestForQuotationRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise RequestForQuotationConflictError(
                     "RFQ code, quote identity or sequence already exists for this company."
                 ) from error

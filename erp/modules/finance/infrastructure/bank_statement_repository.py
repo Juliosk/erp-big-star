@@ -29,6 +29,7 @@ from erp.modules.finance.infrastructure.bank_statement_model import (
     ConciliationRecordModel,
     StatementImportAuditModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class BankStatementRepository:
@@ -332,7 +333,7 @@ class BankStatementRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) == "23505":
+            if constraint_sqlstate(error) == "23505":
                 raise BankStatementConflictError(
                     "Bank statement hash, movement or reconciliation already exists for this company."
                 ) from error

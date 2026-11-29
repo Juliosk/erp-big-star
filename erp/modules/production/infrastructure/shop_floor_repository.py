@@ -17,6 +17,7 @@ from erp.modules.production.infrastructure.shop_floor_model import (
     ScrapRecordModel,
     ShopFloorOperationLogModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 class ShopFloorExecutionRepository(ShopFloorExecutionLogStore):
@@ -76,7 +77,7 @@ class ShopFloorExecutionRepository(ShopFloorExecutionLogStore):
             )
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+            if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
                 raise ProductionConflictError(
                     "Shop-floor evidence conflicts with the order, route or request."
                 ) from error

@@ -4,15 +4,21 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import URL, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
-    create_async_engine,
 )
+from sqlalchemy.orm.exc import StaleDataError
 
 from erp.platform.config import Settings
+from erp.platform.database.errors import (
+    DatabaseErrorKind,
+    classify_database_error,
+    translate_database_error,
+)
+from erp.platform.database.factory import ConnectionFactory
 
 
 class DatabaseUnavailableError(RuntimeError):
@@ -24,14 +30,7 @@ class Database:
 
     def __init__(self, settings: Settings) -> None:
         self._url = self.build_url(settings)
-        self._engine = create_async_engine(
-            self._url,
-            pool_pre_ping=True,
-            hide_parameters=True,
-            pool_size=settings.database_pool_size,
-            max_overflow=settings.database_max_overflow,
-            pool_timeout=settings.database_pool_timeout,
-        )
+        self._engine = ConnectionFactory(settings).primary_engine()
         self._session_factory = async_sessionmaker(
             bind=self._engine,
             class_=AsyncSession,
@@ -42,14 +41,7 @@ class Database:
     @staticmethod
     def build_url(settings: Settings) -> URL:
         """Build a password-safe PostgreSQL URL without string concatenation."""
-        return URL.create(
-            drivername="postgresql+asyncpg",
-            username=settings.postgres_user,
-            password=settings.postgres_password.get_secret_value(),
-            host=settings.postgres_host,
-            port=settings.postgres_port,
-            database=settings.postgres_db,
-        )
+        return ConnectionFactory(settings).primary_url()
 
     @property
     def engine(self) -> AsyncEngine:
@@ -59,8 +51,14 @@ class Database:
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
         """Provide a transaction-neutral asynchronous database session."""
-        async with self._session_factory() as session:
-            yield session
+        try:
+            async with self._session_factory() as session:
+                yield session
+        except (DBAPIError, StaleDataError) as error:
+            failure = classify_database_error(error)
+            if failure.retryable or failure.kind is DatabaseErrorKind.VERSION:
+                raise translate_database_error(error) from None
+            raise
 
     async def ping(self) -> None:
         """Execute the minimal PostgreSQL readiness probe."""

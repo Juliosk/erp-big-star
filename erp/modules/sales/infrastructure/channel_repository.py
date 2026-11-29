@@ -29,6 +29,7 @@ from erp.modules.sales.infrastructure.channel_model import (
     ExternalOrderMappingModel,
     SalesChannelConfigModel,
 )
+from erp.platform.database.errors import constraint_sqlstate
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,7 +142,7 @@ class _TenantRepository:
         try:
             await self._session.flush()
         except IntegrityError as error:
-            if getattr(error.orig, "sqlstate", None) in {"23503", "23505", "23514"}:
+            if constraint_sqlstate(error) in {"23503", "23505", "23514"}:
                 raise SalesChannelConflictError(message) from error
             raise
 
