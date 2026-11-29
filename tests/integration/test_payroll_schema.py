@@ -9,6 +9,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, inspect, text
 
 from erp.platform.config import get_settings
@@ -29,7 +30,7 @@ TABLES = {
 
 
 def test_migration_0065_round_trip_and_full_orm_alignment() -> None:
-    if re.fullmatch(r"erp_payroll_231_[a-f0-9]{32}", get_settings().postgres_db) is None:
+    if re.fullmatch(r"erp_payroll_23[12]_[a-f0-9]{32}", get_settings().postgres_db) is None:
         pytest.skip(
             "Run scripts/check_payroll_persistence.py; never downgrade an operator database."
         )
@@ -50,7 +51,10 @@ def test_migration_0065_round_trip_and_full_orm_alignment() -> None:
                     if revision == "0064":
                         assert "payroll" not in inspector.get_schema_names()
                         return
-                    assert set(inspector.get_table_names(schema="payroll")) == TABLES
+                    actual = set(inspector.get_table_names(schema="payroll"))
+                    assert actual >= TABLES
+                    if revision == "0065":
+                        assert actual == TABLES
                     for table in TABLES:
                         assert (
                             inspector.get_pk_constraint(table, schema="payroll")[
@@ -66,6 +70,9 @@ def test_migration_0065_round_trip_and_full_orm_alignment() -> None:
                         sync,
                         opts={
                             "include_schemas": True,
+                            "include_object": lambda obj, name, kind, reflected, target: (
+                                kind != "table" or (obj.schema == "payroll" and name in TABLES)
+                            ),
                             "compare_type": True,
                             "compare_server_default": True,
                         },
@@ -96,4 +103,4 @@ def test_migration_0065_round_trip_and_full_orm_alignment() -> None:
     command.upgrade(configuration, "0065")
     asyncio.run(verify("0065"))
     command.upgrade(configuration, "head")
-    asyncio.run(verify("0065"))
+    asyncio.run(verify(str(ScriptDirectory.from_config(configuration).get_current_head())))

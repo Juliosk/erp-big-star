@@ -112,7 +112,8 @@ class PayrollBatchRepository:
         ):
             raise PayrollError("Payroll scope and historical preparation authors cannot change.")
         if current.status is PayrollBatchStatus.PENDING_APPROVAL and (
-            batch.status is not PayrollBatchStatus.CLOSED or batch.stubs != current.stubs
+            batch.status not in {PayrollBatchStatus.CLOSED, PayrollBatchStatus.DRAFT}
+            or batch.stubs != current.stubs
         ):
             raise PayrollError(
                 "Submitted payroll only permits independent closure of its frozen slips."

@@ -49,6 +49,9 @@ class RubricCatalogRepositoryPort(Protocol):
 
 
 class VariableEventRepositoryPort(Protocol):
+    async def list(
+        self, *, employee_id: UUID, competence: date, limit: int = 50, offset: int = 0
+    ) -> tuple[PayrollRecord[VariablePayrollEvent], ...]: ...
     async def add(
         self, event: VariablePayrollEvent, *, catalog_id: UUID, catalog_version: int
     ) -> PayrollRecord[VariablePayrollEvent]: ...

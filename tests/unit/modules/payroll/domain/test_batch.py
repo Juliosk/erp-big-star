@@ -30,6 +30,20 @@ def batch() -> PayrollBatch:
     return PayrollBatch(UUID(int=100), COMPANY, PERIOD, MAKER)
 
 
+def test_return_for_review_preserves_every_author_and_never_reopens_closed_payroll() -> None:
+    stub = PayrollEngine().calculate(source(), brazil_2026())
+    pending = batch().with_stub(stub, MAKER).submit()
+    draft = pending.return_for_review(ADJUSTER, "Conferir vínculo bancário")
+    assert draft.status is PayrollBatchStatus.DRAFT
+    assert draft.stubs == pending.stubs
+    assert draft.contributors >= {MAKER, ADJUSTER}
+    with pytest.raises(PayrollSodError):
+        draft.submit().close(ADJUSTER)
+    for immutable in (batch(), pending.close(CHECKER)):
+        with pytest.raises(PayrollError):
+            immutable.return_for_review(ADJUSTER, "Revisão")
+
+
 def test_batch_closure_preserves_hashes_sources_and_emits_only_pure_payment_instructions() -> None:
     stub = PayrollEngine().calculate(source(), brazil_2026())
     original = batch()

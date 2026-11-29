@@ -30,3 +30,15 @@ Valores salariais e eventos ficam fora de `repr`. APIs posteriores deverão apli
 ## Validação e evolução
 
 Testes devem impedir fechamento por criador, calculista, autor de verba variável e ajustadores de versões antigas; bloquear escopos cruzados; validar determinismo e imutabilidade; verificar MFA/default deny no contrato M1. Cobertura de linhas e branches do domínio 100%, Ruff/Mypy sem pendências. Evoluções: persistência tenant-bound, consumer RH, serviços/APIs, fechamento Outbox/Inbox e integração M12, cada qual com testes transacionais reais. eSocial, homologação DP e pagamentos reais seguem fora do escopo da fundação.
+# Adendo operacional do Commit 232
+
+Vínculo explícito RH/CPF/MDM com titularidade e aprovação independente autorizado pelo
+responsável do projeto. A Folha conserva revisões append-only e valida versões no cálculo
+e fechamento. Pendências de TimePeriodClosed são classificadas em evidência suplementar,
+sem reescrever o evento legado. Histórico tributário e dias remunerados são declarações
+obrigatórias da DP. Atribuição única empresa/colaborador/competência impede duplicação.
+
+PayrollPayableRequested entrega um contrato salarial próprio ao Inbox M12, sem simular
+origem de compras ou matching. O recebimento M12 é PENDING_APPROVAL e não liquidação;
+execução bancária salarial requer evolução posterior da Tesouraria. Uma pendência pode
+retornar de PENDING_APPROVAL para DRAFT com justificativa; CLOSED continua irreversível.

@@ -33,10 +33,15 @@ class ImmutablePayrollError(PayrollError):
     code = "PAYROLL_IMMUTABLE"
 
 
+class PayrollNotFoundError(PayrollError):
+    code = "PAYROLL_RESOURCE_NOT_FOUND"
+
+
 __all__ = [
     "ImmutablePayrollError",
     "PayrollConflictError",
     "PayrollError",
+    "PayrollNotFoundError",
     "PayrollScopeError",
     "PayrollSodError",
     "PayrollStateError",

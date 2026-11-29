@@ -86,7 +86,9 @@ class BusinessPartnerRoleModel(Base):
             name="fk_mdm_role_partner",
             ondelete="CASCADE",
         ),
-        CheckConstraint("role IN ('CUSTOMER','SUPPLIER','CARRIER','REPRESENTATIVE')", name="role"),
+        CheckConstraint(
+            "role IN ('CUSTOMER','SUPPLIER','CARRIER','REPRESENTATIVE','EMPLOYEE')", name="role"
+        ),
         Index("ix_mdm_role_company_role", "company_id", "role", "partner_id"),
         {"schema": "master_data"},
     )

@@ -57,7 +57,7 @@ pytestmark = pytest.mark.integration
 
 @asynccontextmanager
 async def payroll_fixture() -> AsyncIterator[HrFixture]:
-    if re.fullmatch(r"erp_payroll_231_[a-f0-9]{32}", get_settings().postgres_db) is None:
+    if re.fullmatch(r"erp_payroll_23[12]_[a-f0-9]{32}", get_settings().postgres_db) is None:
         pytest.skip("Use scripts/check_payroll_persistence.py for a disposable payroll database.")
     async with hr_fixture() as data:
         yield data

@@ -12,6 +12,7 @@ def settings() -> Settings:
             "rabbitmq_default_pass": "p@ss:/word",
             "rabbitmq_host": "rabbit.internal",
             "rabbitmq_amqp_port": 5673,
+            "rabbitmq_virtual_host": "/",
         }
     )
 

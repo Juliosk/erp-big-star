@@ -21,6 +21,7 @@ from erp.modules.payroll.domain.values import (
     identity,
     integer,
     period,
+    reference,
 )
 
 
@@ -153,6 +154,18 @@ class PayrollBatch:
             raise PayrollStateError("Only submitted batches may be approved and closed.")
         return replace(
             self, status=PayrollBatchStatus.CLOSED, closed_by=actor_id, version=self.version + 1
+        )
+
+    def return_for_review(self, actor_id: UUID, reason: str) -> PayrollBatch:
+        identity(actor_id)
+        reference(reason)
+        if self.status is not PayrollBatchStatus.PENDING_APPROVAL:
+            raise PayrollStateError("Only submitted payroll can return for review.")
+        return replace(
+            self,
+            status=PayrollBatchStatus.DRAFT,
+            contributors=self.contributors | {actor_id},
+            version=self.version + 1,
         )
 
     @property

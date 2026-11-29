@@ -35,13 +35,19 @@ def test_partner_roles_compose_without_subclasses_or_mutating_original() -> None
     assert original.legal_name == "Synthetic Partner"
     assert original.grant_role(PartnerRole.CUSTOMER) is original
     assert original.revoke_role(PartnerRole.CARRIER) is original
-    extended = original.grant_role(PartnerRole.CARRIER).grant_role(PartnerRole.REPRESENTATIVE)
+    extended = (
+        original.grant_role(PartnerRole.CARRIER)
+        .grant_role(PartnerRole.REPRESENTATIVE)
+        .grant_role(PartnerRole.EMPLOYEE)
+    )
     assert extended.roles == frozenset(PartnerRole)
-    assert extended.version == 3
+    assert extended.version == 4
     assert original.roles == frozenset({PartnerRole.CUSTOMER, PartnerRole.SUPPLIER})
     reduced = extended.revoke_role(PartnerRole.SUPPLIER)
-    assert reduced.version == 4
+    assert reduced.version == 5
     assert PartnerRole.SUPPLIER not in reduced.roles
+    assert PartnerRole.EMPLOYEE in reduced.roles
+    assert PartnerRole.EMPLOYEE not in reduced.revoke_role(PartnerRole.EMPLOYEE).roles
     with pytest.raises(InvalidMasterDataStateError):
         replace(original, roles=frozenset({PartnerRole.CUSTOMER})).revoke_role(PartnerRole.CUSTOMER)
     with pytest.raises(FrozenInstanceError):

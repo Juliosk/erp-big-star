@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const roleLabels = {CUSTOMER: "Cliente", SUPPLIER: "Fornecedor", CARRIER: "Transportadora", REPRESENTATIVE: "Representante"};
+const roleLabels = {CUSTOMER: "Cliente", SUPPLIER: "Fornecedor", CARRIER: "Transportadora", REPRESENTATIVE: "Representante", EMPLOYEE: "Colaborador"};
 const statusLabels = {ACTIVE: "Ativo", INACTIVE: "Inativo", BLOCKED: "Bloqueado"};
 let token = "", rights = new Set(), controller = new AbortController();
 let current = null, account = null, bankList = [], page = 1, hasMore = false, busy = 0;

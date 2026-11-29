@@ -20,6 +20,7 @@ class PartnerRole(StrEnum):
     SUPPLIER = "SUPPLIER"
     CARRIER = "CARRIER"
     REPRESENTATIVE = "REPRESENTATIVE"
+    EMPLOYEE = "EMPLOYEE"
 
 
 class PartnerStatus(StrEnum):

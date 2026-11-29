@@ -138,3 +138,10 @@ Comandos reproduzíveis:
 .\.venv\Scripts\python.exe -m mypy erp tests migrations
 .\.venv\Scripts\python.exe -m ruff check .
 ```
+# Adendo do Commit 232 — papel Colaborador
+
+O papel composicional EMPLOYEE permite vincular colaboradores RH à própria identidade
+MDM sem classificá-los como fornecedores. A Folha valida CPF/titularidade e congela as
+versões do parceiro e conta mediante aprovação independente. O MDM conserva a propriedade
+das contas/PIX e validações. A migration 0066 amplia o check de papéis; seu downgrade
+recusa referências EMPLOYEE existentes em vez de apagá-las.

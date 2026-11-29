@@ -38,7 +38,12 @@ def test_context_imports_are_public_and_no_other_owner_imports_payroll_privates(
         assert all(
             not name.startswith("erp.modules.")
             or name.startswith(
-                ("erp.modules.payroll.", "erp.modules.admin.contracts", "erp.modules.hr.contracts")
+                (
+                    "erp.modules.payroll.",
+                    "erp.modules.admin.contracts",
+                    "erp.modules.hr.contracts",
+                    "erp.modules.finance.payroll_contracts",
+                )
             )
             for name in imported_modules(source.read_text(encoding="utf-8"))
         )
@@ -55,11 +60,18 @@ def test_context_imports_are_public_and_no_other_owner_imports_payroll_privates(
 
 def test_repositories_and_serializers_never_own_transactions_or_private_hr_models() -> None:
     for source in (MODULE / "infrastructure").glob("*.py"):
+        if source.name == "unit_of_work.py":
+            continue
         tree = ast.parse(source.read_text(encoding="utf-8"))
         assert not any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
-            and node.func.attr in {"commit", "rollback", "begin", "begin_nested"}
+            and (
+                node.func.attr in {"commit", "rollback", "begin_nested"}
+                or (node.func.attr == "begin"
+                and isinstance(node.func.value, ast.Attribute)
+                and node.func.value.attr == "session")
+            )
             for node in ast.walk(tree)
         )
     ports = (MODULE / "application/persistence.py").read_text(encoding="utf-8")

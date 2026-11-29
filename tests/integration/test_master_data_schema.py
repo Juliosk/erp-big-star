@@ -8,6 +8,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, inspect, text
 
 from erp.platform.config import get_settings
@@ -66,6 +67,9 @@ def test_migration_0064_reverses_without_touching_previous_schemas_and_has_no_dr
                         sync,
                         opts={
                             "include_schemas": True,
+                            "include_object": lambda obj, name, kind, reflected, target: (
+                                kind != "table" or obj.schema == "master_data"
+                            ),
                             "compare_type": True,
                             "compare_server_default": True,
                         },
@@ -99,6 +103,6 @@ def test_migration_0064_reverses_without_touching_previous_schemas_and_has_no_dr
         asyncio.run(verify("0064"))
         # Re-running head is a no-op, with identical metadata and triggers.
         command.upgrade(configuration, "head")
-        asyncio.run(verify("0064"))
+        asyncio.run(verify(str(ScriptDirectory.from_config(configuration).get_current_head())))
     finally:
         command.upgrade(configuration, "head")

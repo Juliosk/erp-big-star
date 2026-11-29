@@ -10,6 +10,7 @@ from erp.apps.api.finance_workflow import M22PayableApprovalGateway
 from erp.apps.api.fiscal_receiving import PostgresFiscalReceivingReconciliation
 from erp.apps.api.import_composition import compose_imports
 from erp.apps.api.middleware import CorrelationIdMiddleware, RequestIdMiddleware
+from erp.apps.api.payroll_composition import compose_payroll
 from erp.apps.api.procurement_matching import PostgresMatchingOperations
 from erp.apps.api.procurement_matching_governance import (
     MatchingWorkflowAuthorization,
@@ -119,6 +120,8 @@ from erp.modules.master_data.application.banking import BankingService
 from erp.modules.master_data.application.partners import BusinessPartnerService
 from erp.modules.master_data.application.permissions import MdmAuthorization
 from erp.modules.master_data.infrastructure.unit_of_work import PostgresMdmUnitOfWork
+from erp.modules.payroll.api.boundary import PayrollNoStoreMiddleware
+from erp.modules.payroll.api.routes import router as payroll_router
 from erp.modules.pricing.api import router as pricing_router
 from erp.modules.pricing.application import (
     PricingAuthorization,
@@ -968,6 +971,17 @@ def create_app(
     application.state.mdm_banking = mdm_banking
     application.include_router(mdm_router)
     application.add_middleware(MdmNoStoreMiddleware)
+    if isinstance(resolved_database, Database):
+        payroll = compose_payroll(
+            resolved_database, ttl_seconds=resolved_settings.idempotency_ttl_seconds
+        )
+        application.state.payroll_configuration = payroll.configuration
+        application.state.payroll_enrollments = payroll.enrollments
+        application.state.payroll_periods = payroll.periods
+        application.state.payroll_batches = payroll.batches
+        application.state.payroll_queries = payroll.queries
+    application.include_router(payroll_router)
+    application.add_middleware(PayrollNoStoreMiddleware)
     application.include_router(health_router)
     application.include_router(admin_router)
     application.include_router(product_router)

@@ -207,3 +207,11 @@ Folha de Pagamento/DP está FORA DO SLICE: vínculo de pessoa com empregado,
 cálculo de folha, encargos, eSocial e arquivos bancários de salários não foram
 iniciados. A próxima etapa deve definir o DoR e contratos com M20 e M12 antes
 da codificação. Validação de DV por banco e prova DICT continuam pendentes.
+# Integração com Folha — adendo do Commit 232
+
+O papel `EMPLOYEE` (Colaborador), adicionado na migration 0066, identifica o parceiro
+composicional usado pela Folha. O CPF e a titularidade da conta devem coincidir; o vínculo
+RH/MDM e a escolha de conta/PIX são aprovados por outra pessoa antes do cálculo/fechamento.
+Não criar fornecedores fictícios para pagar salários. O MDM mantém a propriedade das
+validações bancárias; nenhuma validação de DV específica por banco foi adicionada.
+Ver `payroll-runbook.md` para a trilha e a distinção entre solicitação M12 e liquidação.

@@ -603,6 +603,7 @@ function reset() {
   $("cash-flow-nav").hidden = true;
   $("hr-nav").hidden = true;
   $("mdm-nav").hidden = true;
+  $("payroll-nav").hidden = true;
   token = "";
   permissions.clear();
   current = null;
@@ -759,6 +760,7 @@ async function connect() {
   $("cash-flow-nav").hidden = !permissions.has("finance.cash_flow.read");
   $("hr-nav").hidden = !permissions.has("hr.employee.read") || !permissions.has("hr.time_period.read");
   $("mdm-nav").hidden = !permissions.has("mdm.partner.read");
+  $("payroll-nav").hidden = !permissions.has("payroll.batch.read");
   if (!company) {
     notice(
       "Nenhuma empresa ativa autorizada. Configure os escopos da identidade.",
