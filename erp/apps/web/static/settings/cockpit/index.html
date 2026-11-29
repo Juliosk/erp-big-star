@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central de parâmetros · Big Star / Forma Kids</title><link rel="stylesheet" href="settings.css"><script src="settings.js" defer></script></head>
+<body>
+<header class="masthead"><a href="/ui/" class="brand">BIG STAR <span>/ FORMA KIDS</span></a><span class="stamp">OPERAÇÃO CENTRALIZADA · ERP</span><a href="/ui/">Voltar ao ERP ↗</a></header>
+<main>
+<section class="intro"><p class="eyebrow">ADMINISTRAÇÃO / CONFIGURAÇÕES</p><h1>Uma empresa. <br>Uma fonte de parâmetros.</h1><p>Preferências compartilhadas pelo servidor, com revisão e trilha de alteração.</p></section>
+<form id="access"><label for="token">Token de acesso</label><div class="inline"><input id="token" type="password" autocomplete="off" required><button>Conectar à Central</button></div><p>MFA nível 3 para administrar. O token permanece apenas nesta sessão em memória.</p></form>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="workspace" hidden>
+<div class="scope"><div><label for="company">Empresa de trabalho</label><input id="company" list="companies" placeholder="UUID da empresa" autocomplete="off"><datalist id="companies"></datalist></div><button id="load" type="button">Carregar empresa</button><div class="source"><span>FONTE CENTRAL</span><strong>PostgreSQL</strong></div><button id="logout" type="button" class="quiet">Encerrar sessão</button></div>
+<div id="company-strip" class="company-strip">Selecione a empresa para carregar as configurações.</div>
+<div class="desk"><nav id="groups" aria-label="Grupos de configuração"></nav>
+<section class="editor"><div class="section-head"><div><p class="eyebrow">PARÂMETROS DA EMPRESA</p><h2 id="group-title">Central de configuração</h2></div><span id="revision" class="pill">Sem revisão</span></div><p id="group-help">Escolha um grupo na lateral.</p>
+<form id="settings-form" hidden><div id="fields" class="fields"></div><div id="change-controls"><label for="reason">Motivo da alteração <span>obrigatório</span></label><textarea id="reason" minlength="8" maxlength="500" required placeholder="Descreva a necessidade operacional. Nunca informe senhas aqui."></textarea><div class="actions"><button id="save">Salvar nova revisão</button><button id="reload" type="button" class="quiet">Recarregar revisão</button></div></div></form></section>
+<aside class="evidence"><p class="eyebrow">TRILHA DE ALTERAÇÕES</p><h2>Histórico por revisão</h2><p class="muted">Somente os metadados de segredos ficam visíveis.</p><ol id="history"></ol><button id="more" type="button" class="quiet" hidden>Mais revisões</button><details><summary>Bootstrap da estação</summary><p>A estação conhece apenas o endereço do ERP. As preferências autorizadas chegam pela API.</p><pre id="bootstrap"></pre></details></aside></div>
+<footer class="guardrail"><strong>Limites preservados</strong><span>Identidade legal em M1 · regras fiscais em M11 · alçadas e SoD nos módulos responsáveis. Perfis de conectividade não ativam conexões nem substituem o PostgreSQL principal.</span></footer>
+</section></main><footer class="page-footer">BIG STAR / FORMA KIDS <span>PARÂMETROS COM HISTÓRICO. OPERAÇÃO COM CONTEXTO.</span></footer>
+</body></html>

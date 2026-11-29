@@ -159,6 +159,11 @@ class Settings(BaseSettings):
         "mdm.banking.read",
         "mdm.banking.manage",
         "mdm.banking.read_sensitive",
+        "settings.configuration.read",
+        "settings.configuration.manage",
+        "settings.secret.manage",
+        "settings.connectivity.manage",
+        "settings.bootstrap.read",
     )
 
     @model_validator(mode="after")
@@ -182,6 +187,8 @@ class Settings(BaseSettings):
         return self
 
     hr_rep_profiles_json: SecretStr = SecretStr("[]")
+    system_settings_keyring_json: SecretStr = SecretStr("{}")
+    system_settings_active_key_id: str = "primary"
 
     database_dialect: DatabaseDialect = DatabaseDialect.POSTGRESQL
     compatibility_database_enabled: bool = False

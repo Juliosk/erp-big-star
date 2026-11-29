@@ -21,6 +21,7 @@ from erp.apps.api.production_cockpit import router as production_router
 from erp.apps.api.routes import health_router
 from erp.apps.api.sales_cockpit_costs import PostgresSalesCockpitCostProvider
 from erp.apps.api.sales_workflow import WorkflowDiscountGateway
+from erp.apps.api.settings_composition import compose_settings
 from erp.apps.api.treasury_candidates import PostgresTreasuryPaymentCandidateProvider
 from erp.apps.api.treasury_execution import M22PaymentBatchApprovalGateway
 from erp.apps.web.mount import mount_web
@@ -190,6 +191,8 @@ from erp.modules.sales.infrastructure import (
     PostgresSalesQuoteLifecycle,
     PostgresSalesQuotes,
 )
+from erp.modules.system_settings.api.boundary import SettingsNoStoreMiddleware
+from erp.modules.system_settings.api.routes import router as settings_router
 from erp.modules.wms.api import router as wms_router
 from erp.modules.wms.application import (
     PackingService,
@@ -982,6 +985,10 @@ def create_app(
         application.state.payroll_queries = payroll.queries
     application.include_router(payroll_router)
     application.add_middleware(PayrollNoStoreMiddleware)
+    if isinstance(resolved_database, Database):
+        application.state.system_settings = compose_settings(resolved_database, resolved_settings)
+    application.include_router(settings_router)
+    application.add_middleware(SettingsNoStoreMiddleware)
     application.include_router(health_router)
     application.include_router(admin_router)
     application.include_router(product_router)

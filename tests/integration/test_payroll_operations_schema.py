@@ -9,6 +9,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, inspect
 
 from erp.platform.config import get_settings
@@ -41,6 +42,14 @@ def test_payroll_0066_reverse_and_full_metadata_alignment() -> None:
                                 "include_schemas": True,
                                 "compare_type": True,
                                 "compare_server_default": True,
+                                "include_object": lambda obj, name, type_, reflected, compare_to: (
+                                    getattr(
+                                        obj,
+                                        "schema",
+                                        getattr(getattr(obj, "table", None), "schema", None),
+                                    )
+                                    != "configuration"
+                                ),
                             },
                         )
                         assert compare_metadata(context, Base.metadata) == []
@@ -49,8 +58,14 @@ def test_payroll_0066_reverse_and_full_metadata_alignment() -> None:
         finally:
             await database.dispose()
 
-    asyncio.run(verify("0066"))
-    command.downgrade(config, "0065")
-    asyncio.run(verify("0065"))
-    command.upgrade(config, "0066")
-    asyncio.run(verify("0066"))
+    try:
+        command.downgrade(config, "0066")
+        asyncio.run(verify("0066"))
+        command.downgrade(config, "0065")
+        asyncio.run(verify("0065"))
+        command.upgrade(config, "0066")
+        asyncio.run(verify("0066"))
+    finally:
+        head = ScriptDirectory.from_config(config).get_current_head()
+        assert head is not None
+        command.upgrade(config, head)

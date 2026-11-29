@@ -80,3 +80,7 @@ Consulte o [runbook M5](docs/inventory-foundation-runbook.md) para ajustes de
 estoque, ledger, projeção assíncrona e validação da tela de inventário.
 O [diagnóstico do Docker](docs/docker-recovery-2026-09-09.md) registra a recuperação local
 dos soquetes residuais, sem remoção dos volumes de dados.
+
+Consulte o [runbook de configurações centrais](docs/settings-runbook.md) para o cockpit
+`/ui/settings/cockpit`, bootstrap de estações pela API, MFA, segredos protegidos e
+validação isolada da migration `0067`.
