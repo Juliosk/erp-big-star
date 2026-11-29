@@ -21,10 +21,25 @@ class PayrollSodError(PayrollError):
     code = "SOD_VIOLATION"
 
 
+class PayrollConflictError(PayrollError):
+    code = "PAYROLL_CONFLICT"
+
+
+class PayrollVersionConflictError(PayrollError):
+    code = "VERSION_CONFLICT"
+
+
+class ImmutablePayrollError(PayrollError):
+    code = "PAYROLL_IMMUTABLE"
+
+
 __all__ = [
+    "ImmutablePayrollError",
+    "PayrollConflictError",
     "PayrollError",
     "PayrollScopeError",
     "PayrollSodError",
     "PayrollStateError",
     "PayrollTableGapError",
+    "PayrollVersionConflictError",
 ]

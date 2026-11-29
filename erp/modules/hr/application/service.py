@@ -6,6 +6,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from erp.modules.admin.contracts import SecurityContext
 from erp.modules.hr.application.attendance import assess, restore_policy
+from erp.modules.hr.application.payroll_summary import allocation_from_snapshot, payroll_summary
 from erp.modules.hr.application.permissions import (
     HR_CONTRACT_MANAGE,
     HR_EMPLOYEE_READ,
@@ -21,6 +22,7 @@ from erp.modules.hr.application.ports import HrCommandMetadata, HrUnitOfWork
 from erp.modules.hr.application.rep import RepBatch, RepSource
 from erp.modules.hr.domain import Employee, MonthlyTimesheet, RawClockPunch, WorkSchedule
 from erp.modules.hr.domain.attendance_policy import AttendancePolicy
+from erp.modules.hr.domain.payroll_summary import PayrollAttendanceAllocation
 from erp.modules.hr.domain.persistence_errors import (
     HrConflictError,
     HrScopeError,
@@ -255,6 +257,7 @@ class HrApplicationService:
         metadata: HrCommandMetadata,
         *,
         expected_version: int | None = None,
+        payroll_allocation: PayrollAttendanceAllocation | None = None,
     ) -> dict[str, Any]:
         await self._authorization.require(context, company_id, HR_TIME_ADJUSTMENT_CREATE)
         async with self._transactions.open(company_id) as tx:
@@ -270,6 +273,12 @@ class HrApplicationService:
                 )
             sheet, snapshot = await assess(
                 tx, employee_id, competence, policy, context.principal.user_id
+            )
+            snapshot["payroll_summary"] = payroll_summary(
+                snapshot,
+                competence,
+                allocation=payroll_allocation,
+                authorized_by=context.principal.user_id,
             )
             saved = (
                 await tx.sheets.add(sheet)
@@ -323,6 +332,17 @@ class HrApplicationService:
             saved = await tx.sheets.save(closed, expected_version=current.version)
             await tx.attendance.post_bank(employee_id, competence, snapshot["bank_entries"])
             period_id = _period_id(company_id, employee_id, competence)
+            summary = snapshot.get("payroll_summary")
+            enriched = payroll_summary(
+                snapshot,
+                competence,
+                allocation=None
+                if summary is None or summary["allocation"] is None
+                else allocation_from_snapshot(summary["allocation"]),
+                authorized_by=None
+                if summary is None or summary["authorized_by"] is None
+                else UUID(summary["authorized_by"]),
+            )
             await tx.effects.record(
                 entity_id=period_id,
                 operation="TimePeriodClosed",
@@ -338,6 +358,7 @@ class HrApplicationService:
                     "version": saved.version,
                     "source_hash": snapshot["source_hash"],
                     "bank_seconds": sum(entry["seconds"] for entry in snapshot["bank_entries"]),
+                    "payroll_summary": enriched,
                 },
                 event="TimePeriodClosed",
                 version=saved.version,

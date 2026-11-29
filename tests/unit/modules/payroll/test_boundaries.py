@@ -37,7 +37,9 @@ def test_context_imports_are_public_and_no_other_owner_imports_payroll_privates(
     for source in MODULE.rglob("*.py"):
         assert all(
             not name.startswith("erp.modules.")
-            or name.startswith(("erp.modules.payroll.", "erp.modules.admin.contracts"))
+            or name.startswith(
+                ("erp.modules.payroll.", "erp.modules.admin.contracts", "erp.modules.hr.contracts")
+            )
             for name in imported_modules(source.read_text(encoding="utf-8"))
         )
     for source in (ROOT / "erp/modules").rglob("*.py"):
@@ -49,6 +51,22 @@ def test_context_imports_are_public_and_no_other_owner_imports_payroll_privates(
             )
     for contract in (ClosedTimePeriodSnapshot, EmployeePayrollSnapshot, PayrollPaymentInstruction):
         assert cast(Any, contract).__dataclass_params__.frozen
+
+
+def test_repositories_and_serializers_never_own_transactions_or_private_hr_models() -> None:
+    for source in (MODULE / "infrastructure").glob("*.py"):
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        assert not any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"commit", "rollback", "begin", "begin_nested"}
+            for node in ast.walk(tree)
+        )
+    ports = (MODULE / "application/persistence.py").read_text(encoding="utf-8")
+    assert not any(
+        name.startswith(("sqlalchemy", "fastapi", "pydantic")) or ".infrastructure" in name
+        for name in imported_modules(ports)
+    )
 
 
 def test_adrs_preserve_numbering_actual_source_gaps_and_no_fake_payment_or_esocial() -> None:

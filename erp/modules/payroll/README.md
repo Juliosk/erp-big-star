@@ -1,5 +1,7 @@
 # Payroll / DP — extensão do M20/RH
 
+Commit 231: Migration 0065, nove tabelas PostgreSQL, revisões de definições append-only, repositórios tenant-bound, holerites imutáveis e Inbox idempotente para `TimePeriodClosed` enriquecido. Detalhamento do contrato, schema e operação em [Payroll persistence](../../../docs/payroll-persistence.md). As evidências abaixo registram a fundação histórica do Commit 230.
+
 Commit 230: fundação pura, sem banco, HTTP, transmissão eSocial ou execução financeira. M21 continua Analytics/BI.
 
 Estrutura:

@@ -2,6 +2,8 @@
 
 Status: aceito para a fundação pura do Commit 230, em 2026-11-29.
 
+Evolução no Commit 231: a situação descrita abaixo é o registro da fundação 230. A persistência na Migration 0065 e o enriquecimento retrocompatível do evento estão especificados em [Payroll persistence](../payroll-persistence.md), com classificação explícita e sem estimar salário a partir de banco de horas. M20/M21 e os limites tributários não mudam.
+
 ## Contexto e decisão de governança
 
 Payroll é uma extensão do **M20/RH**, conforme decisão explícita do responsável pelo ERP. **M21 permanece Analytics/BI**. O pacote `erp/modules/payroll` organiza o subdomínio de Folha/DP sem alterar a numeração corporativa ou o proprietário das marcações e apurações do RH.

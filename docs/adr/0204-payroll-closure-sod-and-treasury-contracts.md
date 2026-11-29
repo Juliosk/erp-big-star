@@ -2,6 +2,8 @@
 
 Status: aceito para o Commit 230; Payroll como extensão de M20/RH, M21 Analytics preservado.
 
+Evolução no Commit 231: persistência tenant-bound de lotes/holerites e recepção Inbox entregues conforme [Payroll persistence](../payroll-persistence.md). A fronteira transacional continua na aplicação. Publicação de fechamento da Folha e integração de pagamentos M12 permanecem futuras; a Outbox do fechamento RH é preservada.
+
 ## Holerite e fechamento
 
 `PayStub` é imutável, com entrada completa, tabela de vigência, catálogo de rubricas, linhas e apuração de IRRF congelados. O SHA-256 de serialização canônica identifica o conteúdo calculado e suas fontes. Não substitui assinatura digital, controle de acesso ou evidência de publicação. Revisões geram novos valores; não existe mutação de holerite já emitido.
