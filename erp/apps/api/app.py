@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from erp.apps.api.analytics_composition import compose_analytics
 from erp.apps.api.esocial_composition import compose_esocial
 from erp.apps.api.finance_workflow import M22PayableApprovalGateway
 from erp.apps.api.fiscal_receiving import PostgresFiscalReceivingReconciliation
@@ -42,6 +43,10 @@ from erp.modules.admin.infrastructure import (
     PostgresCorporateDirectory,
 )
 from erp.modules.admin.infrastructure.dev_security import DevSecurityContextResolver
+from erp.modules.analytics.api.boundary import AnalyticsNoStoreMiddleware
+from erp.modules.analytics.api.routes import router as analytics_router
+from erp.modules.analytics.application.queries import AnalyticsQueryService
+from erp.modules.analytics.infrastructure.database import AnalyticsDatabase
 from erp.modules.customer.api import router as customer_router
 from erp.modules.customer.application import (
     Customer360Service,
@@ -309,6 +314,8 @@ def create_app(
     mdm_partners: BusinessPartnerService | None = None,
     mdm_banking: BankingService | None = None,
     server_readiness: ServerReadiness | None = None,
+    analytics_queries: AnalyticsQueryService | None = None,
+    analytics_database: AnalyticsDatabase | None = None,
 ) -> FastAPI:
     """Build the public HTTP application."""
     resolved_settings = Settings.model_validate((settings or get_settings()).model_dump())
@@ -893,6 +900,9 @@ def create_app(
     operational_checks = server_readiness or compose_server_readiness(
         resolved_settings, resolved_database, security_context_resolver
     )
+    analytics_service, analytical_database = analytics_queries, analytics_database
+    if analytics_service is None and analytics_database is None and isinstance(resolved_database, Database):
+        analytics_service, analytical_database = compose_analytics(resolved_database)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -902,6 +912,11 @@ def create_app(
             logger.info("application.started")
             yield
         finally:
+            if analytical_database is not None:
+                try:
+                    await analytical_database.dispose()
+                except Exception:
+                    logger.error("analytics.shutdown_failed")
             await resolved_database.dispose()
             logger.info("application.stopped")
 
@@ -914,6 +929,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.settings = resolved_settings
+    application.state.analytics = analytics_service
     application.state.database = resolved_database
     application.state.server_readiness = operational_checks
     application.state.company_query_service = resolved_company_query_service
@@ -1009,6 +1025,8 @@ def create_app(
     application.include_router(settings_router)
     application.add_middleware(SettingsNoStoreMiddleware)
     application.include_router(health_router)
+    application.add_middleware(AnalyticsNoStoreMiddleware)
+    application.include_router(analytics_router)
     application.include_router(admin_router)
     application.include_router(product_router)
     application.include_router(customer_router)

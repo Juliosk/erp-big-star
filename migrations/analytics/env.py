@@ -8,6 +8,7 @@ from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
+from erp.modules.analytics.infrastructure import ingestion_models  # noqa: F401
 from erp.modules.analytics.infrastructure.database import AnalyticsDatabaseSettings
 from erp.modules.analytics.infrastructure.models import AnalyticsBase
 

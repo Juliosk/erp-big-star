@@ -208,7 +208,13 @@ def test_real_parallel_projection_writers_allow_only_one_version_and_audit() -> 
 def test_migration_0069_reversible_and_complete_analytical_metadata_has_no_drift() -> None:
     async def scenario() -> None:
         async with analytical_database() as fixture:
-            for action, revision in ((command.downgrade, "0068"), (command.upgrade, "0069")):
+            for action, revision in (
+                (command.downgrade, "0068"),
+                (command.upgrade, "0069"),
+                (command.upgrade, "0070"),
+                (command.downgrade, "0069"),
+                (command.upgrade, "0070"),
+            ):
                 await asyncio.to_thread(action, fixture.configuration, revision)
                 async with fixture.database.engine.connect() as connection:
 
@@ -225,6 +231,18 @@ def test_migration_0069_reversible_and_complete_analytical_metadata_has_no_drift
                                             "include_schemas": True,
                                             "compare_type": True,
                                             "compare_server_default": True,
+                                            "include_object": lambda obj, name, kind, reflected, target: (
+                                                not (
+                                                    revision == "0069"
+                                                    and kind == "table"
+                                                    and name
+                                                    in {
+                                                        "inbox_event",
+                                                        "source_cursor",
+                                                        "refresh_job",
+                                                    }
+                                                )
+                                            ),
                                         },
                                     ),
                                     AnalyticsBase.metadata,
@@ -239,7 +257,7 @@ def test_migration_0069_reversible_and_complete_analytical_metadata_has_no_drift
                                     "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('fact','semantic','analytics_admin') AND c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity"
                                 )
                             )
-                            assert count == 4
+                            assert count == (4 if revision == "0069" else 7)
 
                     await connection.run_sync(verify)
 

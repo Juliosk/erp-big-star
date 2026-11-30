@@ -210,6 +210,21 @@ class AnalyticsRepository:
             raise AnalyticsError("Projection index and snapshot disagree.")
         return result
 
+    async def latest_evidence(self, scope: AnalyticsScope) -> AnalyticalEvidence | None:
+        self._scope(scope)
+        await self._ready()
+        id_ = await self.session.scalar(
+            select(EvidenceModel.id).where(
+                EvidenceModel.company_id == self.company_id,
+                EvidenceModel.period_start <= scope.period.start,
+                EvidenceModel.period_end >= scope.period.end,
+                EvidenceModel.as_of <= scope.as_of,
+                EvidenceModel.currency == scope.currency,
+                EvidenceModel.timezone == scope.timezone,
+            ).order_by(EvidenceModel.as_of.desc(), EvidenceModel.id).limit(1)
+        )
+        return None if id_ is None else await self.get_evidence(id_)
+
     async def get_projection(
         self, projection_id: UUID, *, version: int | None = None
     ) -> AnalyticalProjection | None:

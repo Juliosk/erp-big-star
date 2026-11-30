@@ -57,6 +57,7 @@ def test_adrs_cover_boundaries_every_metric_and_registered_permission() -> None:
 
 
 def test_analytical_metadata_transaction_boundaries_and_runbook_are_explicit() -> None:
+    from erp.modules.analytics.infrastructure import ingestion_models  # noqa: F401
     from erp.modules.analytics.infrastructure.models import AnalyticsBase
     from erp.platform.database import Base
 
@@ -66,6 +67,9 @@ def test_analytical_metadata_transaction_boundaries_and_runbook_are_explicit() -
         "semantic.projection",
         "semantic.kpi_snapshot",
         "analytics_admin.audit_log",
+        "analytics_admin.inbox_event",
+        "analytics_admin.source_cursor",
+        "analytics_admin.refresh_job",
     }
     assert set(AnalyticsBase.metadata.tables).isdisjoint(Base.metadata.tables)
     tree = ast.parse(
