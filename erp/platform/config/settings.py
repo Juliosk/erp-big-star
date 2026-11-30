@@ -184,6 +184,18 @@ class Settings(BaseSettings):
         "settings.connectivity.manage",
         "settings.bootstrap.read",
         "settings.diagnostics.read",
+        "analytics.dashboard.read",
+        "analytics.commercial.read",
+        "analytics.manufacturing.read",
+        "analytics.finance.read",
+        "analytics.hr.read",
+        "analytics.margin.read",
+        "analytics.self_service.use",
+        "analytics.metric.manage",
+        "analytics.metric.activate",
+        "analytics.target.manage",
+        "analytics.budget.manage",
+        "analytics.alert.manage",
     )
 
     @model_validator(mode="after")
