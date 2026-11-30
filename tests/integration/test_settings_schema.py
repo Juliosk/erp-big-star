@@ -48,6 +48,13 @@ def test_settings_0067_reversal_and_complete_schema_alignment() -> None:
                                         "include_schemas": True,
                                         "compare_type": True,
                                         "compare_server_default": True,
+                                        "include_object": lambda obj, name, type_, reflected, compare_to: (
+                                            not getattr(
+                                                obj,
+                                                "name",
+                                                getattr(getattr(obj, "table", None), "name", ""),
+                                            ).startswith("esocial_")
+                                        ),
                                     },
                                 ),
                                 Base.metadata,
@@ -60,8 +67,8 @@ def test_settings_0067_reversal_and_complete_schema_alignment() -> None:
             await database.dispose()
 
     try:
-        # Explicit upgrade also supports a new isolated schema-test database.
-        command.upgrade(config, "head")
+        # This historical contract targets 0067 even when a later head exists.
+        command.upgrade(config, "0067")
         asyncio.run(verify("0067"))
         command.downgrade(config, "0066")
         asyncio.run(verify("0066"))

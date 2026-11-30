@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from erp.apps.api.esocial_composition import compose_esocial
 from erp.apps.api.finance_workflow import M22PayableApprovalGateway
 from erp.apps.api.fiscal_receiving import PostgresFiscalReceivingReconciliation
 from erp.apps.api.import_composition import compose_imports
@@ -122,6 +123,7 @@ from erp.modules.master_data.application.partners import BusinessPartnerService
 from erp.modules.master_data.application.permissions import MdmAuthorization
 from erp.modules.master_data.infrastructure.unit_of_work import PostgresMdmUnitOfWork
 from erp.modules.payroll.api.boundary import PayrollNoStoreMiddleware
+from erp.modules.payroll.api.esocial_routes import router as esocial_router
 from erp.modules.payroll.api.routes import router as payroll_router
 from erp.modules.pricing.api import router as pricing_router
 from erp.modules.pricing.application import (
@@ -983,7 +985,9 @@ def create_app(
         application.state.payroll_periods = payroll.periods
         application.state.payroll_batches = payroll.batches
         application.state.payroll_queries = payroll.queries
+        application.state.payroll_esocial = compose_esocial(resolved_database, ttl_seconds=resolved_settings.idempotency_ttl_seconds)
     application.include_router(payroll_router)
+    application.include_router(esocial_router)
     application.add_middleware(PayrollNoStoreMiddleware)
     if isinstance(resolved_database, Database):
         application.state.system_settings = compose_settings(resolved_database, resolved_settings)

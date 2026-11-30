@@ -70,6 +70,9 @@ def test_registry_and_mock_defaults_do_not_enable_dev_auth_or_elevate_auth_level
             "stub.read",
             "rubric.manage",
             "table.manage",
+            "esocial.read",
+            "esocial.import",
+            "esocial.reconcile",
         )
     }
     for permission in registry.all():

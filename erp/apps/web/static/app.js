@@ -605,6 +605,7 @@ function reset() {
   $("mdm-nav").hidden = true;
   $("payroll-nav").hidden = true;
   $("settings-nav").hidden = true;
+  $("esocial-nav").hidden = true;
   token = "";
   permissions.clear();
   current = null;
@@ -763,6 +764,7 @@ async function connect() {
   $("mdm-nav").hidden = !permissions.has("mdm.partner.read");
   $("payroll-nav").hidden = !permissions.has("payroll.batch.read");
   $("settings-nav").hidden = !permissions.has("settings.configuration.read");
+  $("esocial-nav").hidden = !permissions.has("payroll.esocial.read");
   if (!company) {
     notice(
       "Nenhuma empresa ativa autorizada. Configure os escopos da identidade.",

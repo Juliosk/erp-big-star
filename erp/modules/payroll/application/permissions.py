@@ -23,6 +23,9 @@ PAYROLL_BATCH_CLOSE = PermissionCode("payroll.batch.close")
 PAYROLL_STUB_READ = PermissionCode("payroll.stub.read")
 PAYROLL_RUBRIC_MANAGE = PermissionCode("payroll.rubric.manage")
 PAYROLL_TABLE_MANAGE = PermissionCode("payroll.table.manage")
+PAYROLL_ESOCIAL_READ = PermissionCode("payroll.esocial.read")
+PAYROLL_ESOCIAL_IMPORT = PermissionCode("payroll.esocial.import")
+PAYROLL_ESOCIAL_RECONCILE = PermissionCode("payroll.esocial.reconcile")
 
 
 def payroll_permission_registry() -> PermissionRegistry:
@@ -43,6 +46,9 @@ def payroll_permission_registry() -> PermissionRegistry:
             (PAYROLL_STUB_READ, "Read sensitive payslips", True),
             (PAYROLL_RUBRIC_MANAGE, "Manage approved rubric snapshots", True),
             (PAYROLL_TABLE_MANAGE, "Manage approved statutory tables", True),
+            (PAYROLL_ESOCIAL_READ, "Read sensitive eSocial reconciliation evidence", True),
+            (PAYROLL_ESOCIAL_IMPORT, "Import eSocial return evidence", True),
+            (PAYROLL_ESOCIAL_RECONCILE, "Reconcile returns against closed payroll", True),
         )
     )
 

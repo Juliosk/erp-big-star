@@ -49,6 +49,11 @@ def test_payroll_0066_reverse_and_full_metadata_alignment() -> None:
                                         getattr(getattr(obj, "table", None), "schema", None),
                                     )
                                     != "configuration"
+                                    and not getattr(
+                                        obj,
+                                        "name",
+                                        getattr(getattr(obj, "table", None), "name", ""),
+                                    ).startswith("esocial_")
                                 ),
                             },
                         )

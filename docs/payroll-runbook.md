@@ -182,6 +182,11 @@ As ADRs não constituem homologação de eSocial, FGTS Digital, DCTFWeb, férias
 Esses casos exigem novos contratos e homologação da DP. Dados de REP/P7S e equipamento
 real seguem os limites documentados no runbook de RH.
 
+A extensão do Commit 235 permite conferir XMLs de totalizadores recebidos contra a
+folha fechada, sem emitir eventos nem alterar holerites. Consulte o
+[runbook de conferência eSocial](esocial-reconciliation-runbook.md) para a Migration
+0068, seleção de competências, lacunas de cobertura e homologação futura do A1.
+
 ## Verificação reproduzível
 
 Na raiz do repositório, usar o Python da `.venv`:
