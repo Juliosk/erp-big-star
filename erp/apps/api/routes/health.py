@@ -8,7 +8,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from erp.platform.config import Settings
+from erp.platform.config.deployment import server_profile
 from erp.platform.database import DatabaseHealthProbe, DatabaseUnavailableError
+from erp.platform.deployment.readiness import ServerReadiness
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -23,6 +25,10 @@ class ReadinessChecks(BaseModel):
     """Status of dependencies required to serve traffic."""
 
     postgresql: Literal["up", "down"]
+    keyring: Literal["up", "down"] | None = None
+    rabbitmq: Literal["up", "down"] | None = None
+    redis: Literal["up", "down"] | None = None
+    authentication: Literal["up", "down"] | None = None
 
 
 class ReadinessResponse(BaseModel):
@@ -30,6 +36,7 @@ class ReadinessResponse(BaseModel):
 
     status: Literal["ready", "not_ready"]
     checks: ReadinessChecks
+    checked_at: str | None = None
 
 
 def get_database_probe(request: Request) -> DatabaseHealthProbe:
@@ -52,12 +59,19 @@ async def liveness() -> LivenessResponse:
     "/ready",
     response_model=ReadinessResponse,
     responses={503: {"model": ReadinessResponse}},
+    response_model_exclude_none=True,
 )
 async def readiness(
+    request: Request,
     database: Annotated[DatabaseHealthProbe, Depends(get_database_probe)],
     settings: Annotated[Settings, Depends(get_application_settings)],
 ) -> ReadinessResponse | JSONResponse:
     """Report whether PostgreSQL is reachable within the readiness budget."""
+    if server_profile(settings):
+        checks = cast(ServerReadiness, request.app.state.server_readiness)
+        snapshot = await checks.snapshot()
+        return JSONResponse(status_code=200 if snapshot.ready else 503,
+                            content=snapshot.public(), headers={"Cache-Control": "no-store"})
     try:
         async with asyncio.timeout(settings.readiness_database_timeout_seconds):
             await database.ping()
@@ -66,7 +80,7 @@ async def readiness(
             status="not_ready",
             checks=ReadinessChecks(postgresql="down"),
         )
-        return JSONResponse(status_code=503, content=payload.model_dump(mode="json"))
+        return JSONResponse(status_code=503, content=payload.model_dump(mode="json", exclude_none=True))
 
     return ReadinessResponse(status="ready", checks=ReadinessChecks(postgresql="up"))
 

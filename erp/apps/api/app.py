@@ -10,6 +10,7 @@ from erp.apps.api.esocial_composition import compose_esocial
 from erp.apps.api.finance_workflow import M22PayableApprovalGateway
 from erp.apps.api.fiscal_receiving import PostgresFiscalReceivingReconciliation
 from erp.apps.api.import_composition import compose_imports
+from erp.apps.api.ingress import CentralApi
 from erp.apps.api.middleware import CorrelationIdMiddleware, RequestIdMiddleware
 from erp.apps.api.payroll_composition import compose_payroll
 from erp.apps.api.procurement_matching import PostgresMatchingOperations
@@ -22,6 +23,7 @@ from erp.apps.api.production_cockpit import router as production_router
 from erp.apps.api.routes import health_router
 from erp.apps.api.sales_cockpit_costs import PostgresSalesCockpitCostProvider
 from erp.apps.api.sales_workflow import WorkflowDiscountGateway
+from erp.apps.api.server_composition import compose_server_readiness
 from erp.apps.api.settings_composition import compose_settings
 from erp.apps.api.treasury_candidates import PostgresTreasuryPaymentCandidateProvider
 from erp.apps.api.treasury_execution import M22PaymentBatchApprovalGateway
@@ -195,6 +197,7 @@ from erp.modules.sales.infrastructure import (
 )
 from erp.modules.system_settings.api.boundary import SettingsNoStoreMiddleware
 from erp.modules.system_settings.api.routes import router as settings_router
+from erp.modules.system_settings.application.diagnostics import SettingsDiagnosticsService
 from erp.modules.wms.api import router as wms_router
 from erp.modules.wms.application import (
     PackingService,
@@ -224,7 +227,9 @@ from erp.modules.workflow.infrastructure import (
     PostgresWorkflowInstances,
 )
 from erp.platform.config import Environment, Settings, get_settings
+from erp.platform.config.deployment import server_profile
 from erp.platform.database import Database, ManagedDatabase
+from erp.platform.deployment.readiness import ServerReadiness
 from erp.platform.errors import register_error_handlers
 from erp.platform.observability import configure_logging
 from erp.platform.storage.minio import MinioStorage
@@ -303,9 +308,10 @@ def create_app(
     hr_ingestion: HrIngestionService | None = None,
     mdm_partners: BusinessPartnerService | None = None,
     mdm_banking: BankingService | None = None,
+    server_readiness: ServerReadiness | None = None,
 ) -> FastAPI:
     """Build the public HTTP application."""
-    resolved_settings = settings or get_settings()
+    resolved_settings = Settings.model_validate((settings or get_settings()).model_dump())
     if (
         isinstance(security_context_resolver, DevSecurityContextResolver)
         and not resolved_settings.dev_auth_enabled
@@ -884,17 +890,22 @@ def create_app(
             PostgresCorporateDirectory(resolved_database)
         )
     configure_logging(resolved_settings)
+    operational_checks = server_readiness or compose_server_readiness(
+        resolved_settings, resolved_database, security_context_resolver
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        logger.info("application.started")
         try:
+            if server_profile(resolved_settings):
+                await operational_checks.require_ready()
+            logger.info("application.started")
             yield
         finally:
             await resolved_database.dispose()
             logger.info("application.stopped")
 
-    application = FastAPI(
+    application = CentralApi(
         title=resolved_settings.app_name,
         version=resolved_settings.app_version,
         docs_url="/docs",
@@ -904,6 +915,7 @@ def create_app(
     )
     application.state.settings = resolved_settings
     application.state.database = resolved_database
+    application.state.server_readiness = operational_checks
     application.state.company_query_service = resolved_company_query_service
     application.state.corporate_creation_service = resolved_corporate_creation_service
     application.state.corporate_hierarchy_service = resolved_corporate_hierarchy_service
@@ -991,6 +1003,9 @@ def create_app(
     application.add_middleware(PayrollNoStoreMiddleware)
     if isinstance(resolved_database, Database):
         application.state.system_settings = compose_settings(resolved_database, resolved_settings)
+        application.state.settings_diagnostics = SettingsDiagnosticsService(
+            application.state.system_settings.authorization, operational_checks
+        )
     application.include_router(settings_router)
     application.add_middleware(SettingsNoStoreMiddleware)
     application.include_router(health_router)

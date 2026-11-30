@@ -20,6 +20,7 @@ MANAGE = PermissionCode("settings.configuration.manage")
 SECRETS = PermissionCode("settings.secret.manage")
 CONNECTIVITY = PermissionCode("settings.connectivity.manage")
 BOOTSTRAP = PermissionCode("settings.bootstrap.read")
+DIAGNOSTICS = PermissionCode("settings.diagnostics.read")
 
 
 def settings_permission_registry() -> PermissionRegistry:
@@ -41,6 +42,7 @@ def settings_permission_registry() -> PermissionRegistry:
             (SECRETS, "Replace or clear server-side secrets"),
             (CONNECTIVITY, "Manage compatibility connection profiles"),
             (BOOTSTRAP, "Load safe station defaults"),
+            (DIAGNOSTICS, "Diagnose central services without exposing credentials"),
         )
     )
 

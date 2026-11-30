@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Strict
 
 from erp.modules.admin.contracts import SecurityContext, SecurityContextResolver
 from erp.modules.system_settings.api.boundary import SettingsRoute, require_version
+from erp.modules.system_settings.application.diagnostics import SettingsDiagnosticsService
 from erp.modules.system_settings.application.ports import Metadata
 from erp.modules.system_settings.application.service import SettingsService
 from erp.modules.system_settings.domain.catalog import Group
@@ -92,6 +93,15 @@ Key = Annotated[str, Depends(require_idempotency_key)]
 @router.get("/catalog")
 async def catalog(company_id: UUID, context: Context, service: Service) -> dict[str, Any]:
     return await service.catalog(context, company_id)
+
+
+@router.get("/diagnostics")
+async def diagnostics(company_id: UUID, context: Context, request: Request) -> dict[str, Any]:
+    value = getattr(request.app.state, "settings_diagnostics", None)
+    if not isinstance(value, SettingsDiagnosticsService):
+        raise ApplicationError(code="DIAGNOSTICS_UNAVAILABLE",
+                               message="Operational diagnostics unavailable.", status_code=503)
+    return await value.get(context, company_id)
 
 
 @router.get("/groups")

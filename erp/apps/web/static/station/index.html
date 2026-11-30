@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estação · Big Star / Forma Kids</title><link rel="stylesheet" href="/ui/station/station.css"><script src="/ui/station/station.js" defer></script></head>
+<body>
+<header><strong>BIG STAR <small>/ FORMA KIDS</small></strong><a href="/ui/">Abrir ERP ↗</a></header>
+<main>
+<p class="eyebrow">CONEXÃO OPERACIONAL / ESTAÇÃO</p>
+<h1>Uma central.<br>O trabalho na sua estação.</h1>
+<p class="lead">Escolha a empresa para carregar os parâmetros definidos no servidor.</p>
+<div class="connection-map" aria-label="A estação acessa apenas o servidor ERP"><span>Esta estação <small>Navegador</small></span><b aria-hidden="true">→</b><span>Servidor ERP <small id="origin-label"></small></span><b aria-hidden="true">→</b><span>Dados protegidos <small>Administrados na central</small></span></div>
+<p id="notice" role="status" aria-live="polite">Conecte sua sessão para carregar a empresa de trabalho.</p>
+<section class="panel" aria-labelledby="connect-title">
+<p class="eyebrow">ACESSO À CENTRAL</p><h2 id="connect-title">Carregar esta estação</h2>
+<form id="connection-form">
+<label>Servidor ERP<input id="server" readonly></label>
+<label>Empresa de trabalho<input id="company" required autocomplete="off" spellcheck="false" placeholder="Identificador da empresa"></label>
+<label>Token de acesso<input id="token" type="password" autocomplete="off" spellcheck="false" required></label>
+<div class="actions"><button id="connect" type="submit">Conectar estação</button><button id="logout" class="secondary" type="button" hidden>Encerrar sessão</button></div>
+</form>
+<p class="hint">Use a sessão autorizada para esta empresa. A estação não recebe senhas de banco, integrações ou certificados.</p>
+</section>
+<section id="workspace" hidden>
+<div class="workspace-title"><div><p class="eyebrow">PARÂMETROS DA EMPRESA</p><h2 id="company-title">Estação conectada</h2></div><span id="connection-status" class="badge">Via servidor</span></div>
+<div id="preferences" class="preferences"></div>
+<section class="panel diagnostic" aria-labelledby="diagnostic-title"><div><p class="eyebrow">VERIFICAÇÃO ADMINISTRATIVA</p><h2 id="diagnostic-title">Conectividade da central</h2><p>A verificação exige permissão de diagnóstico e autenticação reforçada.</p></div><button id="diagnose" class="secondary" type="button">Verificar servidor</button><ul id="checks"></ul></section>
+</section>
+<footer>Parâmetros carregados pela API da empresa. O token fica somente nesta sessão em memória.</footer>
+</main></body></html>

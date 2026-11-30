@@ -49,6 +49,7 @@ Fusos são IANA. URLs de integração exigem HTTPS e não aceitam credenciais, q
 | `settings.secret.manage` | Substituir/remover segredos, junto de manage | Nível 3 |
 | `settings.connectivity.manage` | Alterar conectividade, junto de manage | Nível 3 |
 | `settings.bootstrap.read` | Defaults seguros da estação | Sem step-up adicional |
+| `settings.diagnostics.read` | Diagnóstico sanitizado dos serviços centrais | Nível 3 |
 
 Administração exige empresa/grupo com escrita autorizado no M1, inclusive para ler
 configuração administrativa. Bootstrap respeita os escopos de leitura normais.
@@ -63,6 +64,7 @@ Prefixo `/api/v1/settings`; todas as rotas exigem Bearer e query `company_id`.
 | `GET /groups` | Grupos, revisões e permissões |
 | `GET /cockpit` | Mesma projeção resumida para a UI |
 | `GET /bootstrap` | Somente campos públicos de estação e versões; ETag composto |
+| `GET /diagnostics` | Checks de keyring, PostgreSQL, RabbitMQ, Redis e identidade; sem segredos |
 | `GET /groups/{group}` | Valores resolvidos, metadados de segredos; ETag numérico |
 | `GET /groups/{group}/history` | Revisões mascaradas, `page`/`page_size` até 100, `has_more` |
 | `PATCH /groups/{group}` | Valores/segredos/motivo; If-Match e Idempotency-Key obrigatórios |

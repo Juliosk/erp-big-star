@@ -9,6 +9,7 @@ from pydantic import Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from erp.platform.config.database import DatabaseDialect
+from erp.platform.config.deployment import DeploymentProfile, validate_ingress
 
 
 class Environment(StrEnum):
@@ -38,6 +39,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
     app_name: str = "ERP Big Star / Forma Kids"
@@ -46,6 +48,20 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: LogLevel = LogLevel.INFO
     readiness_database_timeout_seconds: float = Field(default=2.0, gt=0)
+    deployment_profile: DeploymentProfile = DeploymentProfile.DEVELOPMENT
+    server_public_url: str = ""
+    api_allowed_hosts: tuple[str, ...] = ()
+    api_cors_origins: tuple[str, ...] = ()
+    server_bind_host: str = "127.0.0.1"
+    server_bind_port: int = Field(default=8000, ge=1, le=65535)
+    server_trusted_proxy_ips: tuple[str, ...] = ("127.0.0.1", "::1")
+    server_dependency_timeout_seconds: float = Field(default=3.0, ge=0.1, le=15)
+    redis_host: str = "127.0.0.1"
+    redis_port: int = Field(default=6379, ge=1, le=65535)
+    redis_username: str = ""
+    redis_password: SecretStr = SecretStr("")
+    redis_tls: bool = False
+
     dev_auth_enabled: bool = False
     dev_auth_authentication_level: Literal["LEVEL_1", "LEVEL_2", "LEVEL_3"] = "LEVEL_1"
     dev_auth_token: SecretStr = SecretStr("")
@@ -167,6 +183,7 @@ class Settings(BaseSettings):
         "settings.secret.manage",
         "settings.connectivity.manage",
         "settings.bootstrap.read",
+        "settings.diagnostics.read",
     )
 
     @model_validator(mode="after")
@@ -252,6 +269,11 @@ class Settings(BaseSettings):
                 Environment.TEST,
             }:
                 raise ValueError("Import storage requires TLS outside local/test.")
+        return self
+
+    @model_validator(mode="after")
+    def validate_deployment(self) -> Self:
+        validate_ingress(self)
         return self
 
 

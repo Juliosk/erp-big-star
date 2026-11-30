@@ -104,6 +104,9 @@ class SettingsService:
             "company_id": str(company_id),
             "api_base": "/api/v1",
             "ui_base": "/ui/",
+            "contract_version": 1,
+            "connection": {"mode": "server_api", "direct_database_access": False,
+                           "infrastructure_secrets": False},
             "groups": {
                 v.group.value: {
                     "version": v.version,

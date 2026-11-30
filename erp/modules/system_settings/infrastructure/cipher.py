@@ -47,6 +47,13 @@ class SettingsCipher:
             raise SettingsSecretUnavailable("Server encryption key unavailable.")
         return self._keys[key_id]
 
+    def validate_active(self) -> None:
+        """Prove active-key encryption without storing material or disclosing key IDs."""
+        cipher = AESGCM(self._key(self._active))
+        nonce, sample = os.urandom(12), os.urandom(32)
+        if cipher.decrypt(nonce, cipher.encrypt(nonce, sample, b"startup"), b"startup") != sample:
+            raise SettingsSecretUnavailable("Active server key failed its self-check.")
+
     @staticmethod
     def _aad(company_id: UUID, group: Group, key: str, version: int) -> bytes:
         return f"settings-v1:{company_id}:{group.value}:{key}:{version}".encode()

@@ -31,4 +31,5 @@ def test_create_app_exposes_openapi_metadata() -> None:
         "title": "ERP Test",
         "version": "9.9.9",
     }
-    assert application.state.settings is settings
+    assert application.state.settings == settings
+    assert application.state.settings is not settings  # Defensive, revalidated server snapshot.
