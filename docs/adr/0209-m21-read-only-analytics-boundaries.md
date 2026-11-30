@@ -3,6 +3,11 @@
 Status: implementação de fundação no Commit 237. M21 é Analytics/BI; RH/Folha
 permanece M20. Fontes: Etapas 1 §19, 2 §67–69, 4 §9, 5 §74 e 10 §122.
 
+Evolução no Commit 238: a persistência separada e o read model abaixo projetados
+foram implementados com duas cadeias Alembic 0069, sem instalar BI no OLTP.
+As descrições de ausência de infraestrutura neste ADR registram o recorte histórico
+do Commit 237. Estado atual, comandos e limites: [runbook M21](../analytics-persistence-runbook.md).
+
 ## Fronteira e persistência futura
 
 M21 é consumidor analítico não crítico. Não participa do boundary transacional dos

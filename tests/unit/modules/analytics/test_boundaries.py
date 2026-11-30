@@ -1,4 +1,4 @@
-"""M21 pure foundations cannot become an operational dependency or claim persistence."""
+"""M21 cannot become an operational dependency or share transactional metadata."""
 
 import ast
 import sys
@@ -53,4 +53,40 @@ def test_adrs_cover_boundaries_every_metric_and_registered_permission() -> None:
         assert code.value in semantics
     for permission in analytics_permission_registry().all():
         assert str(permission.code) in semantics
-    assert not Path("erp/modules/analytics/infrastructure").exists()
+    assert "0069" in Path("docs/analytics-persistence-runbook.md").read_text(encoding="utf8")
+
+
+def test_analytical_metadata_transaction_boundaries_and_runbook_are_explicit() -> None:
+    from erp.modules.analytics.infrastructure.models import AnalyticsBase
+    from erp.platform.database import Base
+
+    assert AnalyticsBase.metadata is not Base.metadata
+    assert set(AnalyticsBase.metadata.tables) == {
+        "fact.evidence_snapshot",
+        "semantic.projection",
+        "semantic.kpi_snapshot",
+        "analytics_admin.audit_log",
+    }
+    assert set(AnalyticsBase.metadata.tables).isdisjoint(Base.metadata.tables)
+    tree = ast.parse(
+        Path("erp/modules/analytics/infrastructure/repository.py").read_text(encoding="utf8")
+    )
+    assert not any(
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in {"commit", "rollback"}
+        for n in ast.walk(tree)
+    )
+    runbook = Path("docs/analytics-persistence-runbook.md").read_text(encoding="utf8")
+    for token in (
+        "0069 → 0068 → 0069",
+        "alembic -n analytics",
+        "NOSUPERUSER NOBYPASSRLS",
+        "Decimal",
+        "SHA-256",
+        "RLS",
+        "MFA 3",
+        "INCOMPLETE",
+        "company_id",
+    ):
+        assert token in runbook

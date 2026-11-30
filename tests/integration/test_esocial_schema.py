@@ -60,7 +60,7 @@ def test_esocial_0068_reversal_and_complete_orm_alignment() -> None:
             await database.dispose()
 
     try:
-        command.upgrade(config, "head")
+        command.upgrade(config, "0068")
         asyncio.run(verify("0068"))
         command.downgrade(config, "0067")
         asyncio.run(verify("0067"))
